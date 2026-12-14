@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>판다의 대나무 놀이터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua (둥글고 친근한 한글 폰트) & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 기본 폰트 및 배경 스타일 */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 50%, #fefce8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* 귀여운 판다 애니메이션 */
+        @keyframes pandaFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.5deg); }
+        }
+        @keyframes pandaJump {
+            0% { transform: scale(1) translateY(0); }
+            30% { transform: scale(1.12, 0.9) translateY(4px); }
+            60% { transform: scale(0.95, 1.1) translateY(-18px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-48px) scale(1.25); opacity: 0; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .animate-panda-float {
+            animation: pandaFloat 3s ease-in-out infinite;
+        }
+        .animate-panda-jump {
+            animation: pandaJump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .animate-float-up {
+            animation: floatUp 0.8s ease-out forwards;
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        /* 게임 버튼 3D 입체 효과 */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+        }
+
+        /* 가상 키보드 키 스타일 */
+        .kbd-key {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #cbd5e1;
+        }
+        .kbd-key:active, .kbd-key.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+        .kbd-key.target-key {
+            background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+            color: white;
+            box-shadow: 0 4px 0 #15803d, 0 0 16px rgba(34, 197, 94, 0.5);
+            transform: scale(1.06);
+            z-index: 10;
+        }
+
+        /* 드래그 아이템 터치 제어 */
+        .drag-item {
+            touch-action: none;
+            cursor: grab;
+        }
+        .drag-item:active {
+            cursor: grabbing;
+        }
+
+        /* 픽셀아트 캔버스 셀 스타일 */
+        .pixel-grid {
+            touch-action: none;
+        }
+        .pixel-cell {
+            transition: transform 0.08s ease;
+        }
+        .pixel-cell:active {
+            transform: scale(0.92);
+        }
+
+        /* 스크롤바 스타일 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bbf7d0;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b-2 border-emerald-100 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+            <!-- 로고 / 홈 버튼 -->
+            <button onclick="navigateTo('home')" class="flex items-center gap-2.5 group focus:outline-none">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-100 flex items-center justify-center border-2 border-emerald-300 group-hover:scale-105 transition-transform">
+                    <span class="text-2xl">🐼</span>
+                </div>
+                <div class="text-left">
+                    <h1 class="font-jua text-xl sm:text-2xl text-emerald-700 leading-tight tracking-wide">판다의 대나무 놀이터</h1>
+                    <p class="text-[11px] sm:text-xs text-emerald-600/80 font-medium hidden sm:block">마우스 · 키보드 · 한글 자판 · 픽셀아트 놀이</p>
+                </div>
+            </button>
+
+            <!-- 우측 상태바: 대나무 개수, 꾸미기, 소리 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- 대나무 점수 -->
+                <div id="bambooBadge" class="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 px-3 py-1.5 rounded-full shadow-sm">
+                    <span class="text-lg">🎋</span>
+                    <span id="bambooCount" class="font-jua text-lg sm:text-xl text-amber-700">0</span>
+                </div>
+
+                <!-- 판다 꾸미기 버튼 -->
+                <button onclick="openShopModal()" class="btn-3d bg-pink-500 hover:bg-pink-600 text-white font-jua px-3 sm:px-4 py-1.5 rounded-full text-sm sm:text-base flex items-center gap-1.5">
+                    <span>🎀</span>
+                    <span class="hidden sm:inline">판다 꾸미기</span>
+                </button>
+
+                <!-- 소리 토글 버튼 -->
+                <button id="soundToggleBtn" onclick="toggleSound()" title="소리 켜기/끄기" class="w-10 h-10 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-700 flex items-center justify-center text-lg transition-colors border-2 border-emerald-200">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 flex flex-col">
+
+        <!-- ==================== 1. 홈 화면 (로비) ==================== -->
+        <section id="view-home" class="flex-1 flex flex-col items-center justify-center gap-6 animate-pop-in">
+            <!-- 판다 인사 배너 -->
+            <div class="w-full bg-white rounded-3xl border-4 border-emerald-200 shadow-lg p-5 sm:p-7 flex flex-col sm:flex-row items-center gap-6 relative overflow-hidden">
+                <!-- 배경 장식 대나무 잎 -->
+                <div class="absolute -right-6 -top-6 text-7xl opacity-15 pointer-events-none select-none">🎋</div>
+                <div class="absolute left-4 bottom-2 text-5xl opacity-10 pointer-events-none select-none">🌿</div>
+
+                <!-- 메인 판다 SVG 컨테이너 -->
+                <div id="homePandaContainer" onclick="petPanda()" class="cursor-pointer w-36 h-36 sm:w-44 sm:h-44 flex-shrink-0 flex items-center justify-center animate-panda-float" title="판다를 쓰다듬어 보세요!">
+                    <!-- JS로 판다 SVG 렌더링 -->
+                </div>
+
+                <div class="flex-1 text-center sm:text-left z-10">
+                    <div class="inline-block bg-emerald-100 text-emerald-800 font-jua px-3.5 py-1 rounded-full text-sm mb-2">
+                        안녕! 나는 대나무를 좋아하는 판다야 🐾
+                    </div>
+                    <h2 id="pandaSpeech" class="font-jua text-2xl sm:text-3xl text-slate-800 leading-snug mb-2">
+                        오늘도 같이 재미있게 놀면서 대나무를 모아볼까?
+                    </h2>
+                    <p class="text-slate-500 text-sm sm:text-base">
+                        아래에서 하고 싶은 놀이를 골라 눌러봐! 대나무를 모으면 멋진 모자와 안경으로 나를 꾸밀 수 있어!
+                    </p>
+                </div>
+            </div>
+
+            <!-- 5가지 놀이 선택 카드 -->
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                <!-- 카드 1: 마우스 놀이 -->
+                <button onclick="navigateTo('mouse')" class="btn-3d text-left bg-gradient-to-br from-sky-50 to-blue-100 hover:from-sky-100 hover:to-blue-200 border-4 border-sky-300 rounded-3xl p-5 sm:p-6 flex items-center gap-4 group">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-4xl sm:text-5xl group-hover:scale-110 transition-transform">
+                        🖱️
+                    </div>
+                    <div class="flex-1">
+                        <span class="inline-block text-xs font-bold bg-sky-500 text-white px-2.5 py-0.5 rounded-full mb-1">1단계</span>
+                        <h3 class="font-jua text-2xl text-sky-900">마우스 놀이</h3>
+                        <p class="text-sm text-sky-700/90 mt-0.5">클릭, 더블클릭, 드래그로<br>판다에게 대나무를 줘요!</p>
+                    </div>
+                </button>
+
+                <!-- 카드 2: 자판 자리 놀이 -->
+                <button onclick="navigateTo('keyboard')" class="btn-3d text-left bg-gradient-to-br from-emerald-50 to-green-100 hover:from-emerald-100 hover:to-green-200 border-4 border-emerald-300 rounded-3xl p-5 sm:p-6 flex items-center gap-4 group">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-4xl sm:text-5xl group-hover:scale-110 transition-transform">
+                        ⌨️
+                    </div>
+                    <div class="flex-1">
+                        <span class="inline-block text-xs font-bold bg-emerald-500 text-white px-2.5 py-0.5 rounded-full mb-1">2단계</span>
+                        <h3 class="font-jua text-2xl text-emerald-900">자판 자리 놀이</h3>
+                        <p class="text-sm text-emerald-700/90 mt-0.5">반짝이는 한글 자음·모음<br>자리를 찾아 꾹 눌러요!</p>
+                    </div>
+                </button>
+
+                <!-- 카드 3: 한글 낱말 놀이 -->
+                <button onclick="navigateTo('word')" class="btn-3d text-left bg-gradient-to-br from-amber-50 to-yellow-100 hover:from-amber-100 hover:to-yellow-200 border-4 border-amber-300 rounded-3xl p-5 sm:p-6 flex items-center gap-4 group">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-4xl sm:text-5xl group-hover:scale-110 transition-transform">
+                        📝
+                    </div>
+                    <div class="flex-1">
+                        <span class="inline-block text-xs font-bold bg-amber-500 text-white px-2.5 py-0.5 rounded-full mb-1">3단계</span>
+                        <h3 class="font-jua text-2xl text-amber-900">한글 낱말 놀이</h3>
+                        <p class="text-sm text-amber-800/90 mt-0.5">귀여운 그림을 보면서<br>한글 낱말을 입력해 봐요!</p>
+                    </div>
+                </button>
+
+                <!-- 카드 4: 문장 놀이 -->
+                <button onclick="navigateTo('sentence')" class="btn-3d text-left bg-gradient-to-br from-purple-50 to-fuchsia-100 hover:from-purple-100 hover:to-fuchsia-200 border-4 border-purple-300 rounded-3xl p-5 sm:p-6 flex items-center gap-4 group">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-4xl sm:text-5xl group-hover:scale-110 transition-transform">
+                        📖
+                    </div>
+                    <div class="flex-1">
+                        <span class="inline-block text-xs font-bold bg-purple-500 text-white px-2.5 py-0.5 rounded-full mb-1">4단계</span>
+                        <h3 class="font-jua text-2xl text-purple-900">문장 놀이</h3>
+                        <p class="text-sm text-purple-800/90 mt-0.5">짧은 문장부터 긴 문장까지<br>따라 치며 타자 왕이 돼요!</p>
+                    </div>
+                </button>
+
+                <!-- 카드 5: 픽셀아트 놀이 -->
+                <button onclick="navigateTo('pixel')" class="btn-3d sm:col-span-2 text-left bg-gradient-to-br from-rose-50 via-pink-50 to-orange-100 hover:from-rose-100 hover:to-orange-200 border-4 border-rose-300 rounded-3xl p-5 sm:p-6 flex items-center gap-4 group">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white shadow-md flex items-center justify-center text-4xl sm:text-5xl group-hover:scale-110 transition-transform">
+                        🎨
+                    </div>
+                    <div class="flex-1">
+                        <span class="inline-block text-xs font-bold bg-rose-500 text-white px-2.5 py-0.5 rounded-full mb-1">5단계</span>
+                        <h3 class="font-jua text-2xl text-rose-900">픽셀아트 놀이</h3>
+                        <p class="text-sm text-rose-800/90 mt-0.5">0과 1 숫자 암호를 보고 색칠해 숨은 그림을 찾거나 나만의 픽셀 그림을 그려봐요!</p>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 마우스 놀이 화면 ==================== -->
+        <section id="view-mouse" class="hidden flex-1 flex flex-col gap-4">
+            <!-- 상단 컨트롤 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-sky-200 shadow-sm">
+                <button onclick="navigateTo('home')" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm sm:text-base">
+                    ⬅️ 놀이터 홈
+                </button>
+                
+                <!-- 서브 모드 탭 -->
+                <div class="flex items-center gap-1.5 bg-sky-50 p-1 rounded-xl border border-sky-200">
+                    <button id="tab-mouse-click" onclick="setMouseMode('click')" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-sky-500 text-white shadow">
+                        👆 클릭하기
+                    </button>
+                    <button id="tab-mouse-dblclick" onclick="setMouseMode('dblclick')" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-sky-700 hover:bg-sky-100">
+                        ✌️ 더블클릭
+                    </button>
+                    <button id="tab-mouse-drag" onclick="setMouseMode('drag')" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-sky-700 hover:bg-sky-100">
+                        ✋ 드래그하기
+                    </button>
+                </div>
+
+                <div class="font-jua text-sky-700 bg-sky-50 px-3.5 py-1.5 rounded-xl border border-sky-200 text-sm sm:text-base">
+                    이번 놀이: <span id="mouseScore" class="text-sky-600 text-lg">0</span>개
+                </div>
+            </div>
+
+            <!-- 안내 문구 -->
+            <div class="bg-sky-500 text-white rounded-2xl px-5 py-3 flex items-center justify-between shadow-sm">
+                <p id="mouseInstruction" class="font-jua text-lg sm:text-xl">
+                    통통 튀어나오는 대나무를 마우스로 콕! 눌러보세요!
+                </p>
+                <span class="text-2xl hidden sm:inline">🎋</span>
+            </div>
+
+            <!-- 마우스 놀이 스테이지 -->
+            <div id="mouseStage" class="relative flex-1 min-h-[380px] sm:min-h-[440px] bg-gradient-to-b from-sky-100 via-emerald-50 to-emerald-100 rounded-3xl border-4 border-emerald-300 shadow-inner overflow-hidden">
+                <!-- 스테이지 내부는 JS가 동적으로 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ==================== 3. 자판 자리 놀이 화면 ==================== -->
+        <section id="view-keyboard" class="hidden flex-1 flex flex-col gap-4">
+            <!-- 상단 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-emerald-200 shadow-sm">
+                <button onclick="navigateTo('home')" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm sm:text-base">
+                    ⬅️ 놀이터 홈
+                </button>
+
+                <!-- 자판 연습 범위 선택 -->
+                <div class="flex items-center gap-1.5 bg-emerald-50 p-1 rounded-xl border border-emerald-200">
+                    <button id="tab-kbd-basic" onclick="setKeyboardLevel('basic')" class="font-jua px-3 py-1.5 rounded-lg text-sm bg-emerald-500 text-white shadow">
+                        기초 자리
+                    </button>
+                    <button id="tab-kbd-consonant" onclick="setKeyboardLevel('consonant')" class="font-jua px-3 py-1.5 rounded-lg text-sm text-emerald-700 hover:bg-emerald-100">
+                        자음 연습
+                    </button>
+                    <button id="tab-kbd-vowel" onclick="setKeyboardLevel('vowel')" class="font-jua px-3 py-1.5 rounded-lg text-sm text-emerald-700 hover:bg-emerald-100">
+                        모음 연습
+                    </button>
+                    <button id="tab-kbd-all" onclick="setKeyboardLevel('all')" class="font-jua px-3 py-1.5 rounded-lg text-sm text-emerald-700 hover:bg-emerald-100">
+                        전체 자판
+                    </button>
+                </div>
+
+                <div class="font-jua text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-xl border border-emerald-200 text-sm sm:text-base">
+                    성공: <span id="kbdScore" class="text-emerald-600 text-lg">0</span>개
+                </div>
+            </div>
+
+            <!-- 중앙 문제 제시 영역 -->
+            <div class="bg-white rounded-3xl border-4 border-emerald-200 p-5 sm:p-6 shadow-md flex flex-col sm:flex-row items-center justify-center gap-6">
+                <div id="kbdPandaContainer" class="w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0">
+                    <!-- 판다 SVG -->
+                </div>
+                <div class="text-center">
+                    <p class="text-sm font-bold text-emerald-600 mb-1">키보드에서 이 글자를 찾아 눌러봐요!</p>
+                    <div class="flex items-center justify-center gap-4">
+                        <div id="targetCharBox" class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-br from-emerald-400 to-green-500 text-white font-jua text-5xl sm:text-6xl flex items-center justify-center shadow-lg border-4 border-emerald-200">
+                            ㅁ
+                        </div>
+                        <div class="text-left">
+                            <div id="targetHandHint" class="inline-block bg-amber-100 text-amber-800 font-jua px-3 py-1 rounded-full text-sm mb-1.5">
+                                👈 왼손 자리예요!
+                            </div>
+                            <p id="kbdFeedback" class="font-jua text-lg text-slate-600">
+                                영문 상태여도 괜찮아요!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 화면 가상 두벌식 키보드 -->
+            <div class="bg-slate-100 p-3 sm:p-5 rounded-3xl border-4 border-slate-200 shadow-inner overflow-x-auto">
+                <div id="virtualKeyboard" class="min-w-[540px] max-w-3xl mx-auto flex flex-col gap-2">
+                    <!-- JS로 두벌식 키보드 생성 -->
+                </div>
+                <div class="flex items-center justify-center gap-6 mt-3 text-xs font-bold text-slate-500">
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-sky-100 border border-sky-300 inline-block"></span> 왼손 (자음)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-rose-100 border border-rose-300 inline-block"></span> 오른손 (모음)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> 지금 누를 글자</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. 한글 낱말 놀이 화면 ==================== -->
+        <section id="view-word" class="hidden flex-1 flex flex-col gap-4">
+            <!-- 상단 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-amber-200 shadow-sm">
+                <button onclick="navigateTo('home')" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm sm:text-base">
+                    ⬅️ 놀이터 홈
+                </button>
+
+                <!-- 낱말 단계 선택 탭 -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-amber-50 p-1 rounded-xl border border-amber-200">
+                    <button id="tab-word-1" onclick="setWordLevel(1)" class="font-jua px-3 sm:px-3.5 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-amber-500 text-white shadow">
+                        🌱 1단계 (받침 없음)
+                    </button>
+                    <button id="tab-word-2" onclick="setWordLevel(2)" class="font-jua px-3 sm:px-3.5 py-1.5 rounded-lg text-sm sm:text-base transition-all text-amber-800 hover:bg-amber-100">
+                        🌿 2단계 (받침 있음)
+                    </button>
+                    <button id="tab-word-3" onclick="setWordLevel(3)" class="font-jua px-3 sm:px-3.5 py-1.5 rounded-lg text-sm sm:text-base transition-all text-amber-800 hover:bg-amber-100">
+                        🔥 3단계 (쌍자음)
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="font-jua text-orange-600 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 text-sm">
+                        🔥 연속: <span id="wordStreak">0</span>
+                    </div>
+                    <div class="font-jua text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 text-sm">
+                        성공: <span id="wordScore">0</span>개
+                    </div>
+                </div>
+            </div>
+
+            <!-- 낱말 카드 영역 -->
+            <div class="flex-1 bg-white rounded-3xl border-4 border-amber-200 shadow-lg p-6 sm:p-10 flex flex-col items-center justify-center gap-6 relative overflow-hidden">
+                <div id="wordLevelBadge" class="inline-block bg-amber-100 text-amber-800 font-jua px-4 py-1 rounded-full text-sm">
+                    🌱 1단계: 받침이 없는 쉬운 낱말 (대나무 +2개 🎋)
+                </div>
+                <div class="flex items-center gap-5">
+                    <div id="wordPandaContainer" class="w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0"></div>
+                    <div class="text-center bg-amber-50 border-4 border-amber-200 rounded-3xl px-8 py-5 shadow-sm">
+                        <div id="wordEmoji" class="text-6xl sm:text-7xl mb-2">🎋</div>
+                        <div id="wordTarget" class="font-jua text-4xl sm:text-5xl text-slate-800 tracking-widest">대나무</div>
+                    </div>
+                </div>
+
+                <!-- 입력창 -->
+                <div class="w-full max-w-md flex flex-col items-center gap-3">
+                    <div class="w-full flex gap-2">
+                        <input id="wordInput" type="text" autocomplete="off" placeholder="여기에 낱말을 입력하고 엔터!" 
+                            class="flex-1 text-center font-jua text-2xl sm:text-3xl px-5 py-3.5 rounded-2xl border-4 border-amber-300 focus:border-emerald-400 focus:outline-none bg-amber-50/40 text-slate-800 shadow-inner" />
+                        <button onclick="checkWordInput()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua px-5 rounded-2xl text-xl">
+                            확인
+                        </button>
+                    </div>
+                    <p id="wordHint" class="text-sm font-medium text-slate-500">
+                        낱말을 다 치면 자동으로 확인되거나 <kbd class="px-2 py-0.5 bg-slate-100 border rounded text-xs">Enter</kbd>를 눌러주세요!
+                    </p>
+                </div>
+
+                <!-- 다음 낱말 미리보기 -->
+                <div class="mt-2 bg-amber-50/80 border-2 border-amber-200 px-5 py-2 rounded-full text-sm font-jua text-amber-800">
+                    다음 낱말: <span id="nextWordPreview" class="text-base ml-1">🍎 사과</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. 문장 놀이 화면 ==================== -->
+        <section id="view-sentence" class="hidden flex-1 flex flex-col gap-4">
+            <!-- 상단 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-purple-200 shadow-sm">
+                <button onclick="navigateTo('home')" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm sm:text-base">
+                    ⬅️ 놀이터 홈
+                </button>
+
+                <!-- 문장 레벨 선택 탭 -->
+                <div class="flex items-center gap-1.5 bg-purple-50 p-1 rounded-xl border border-purple-200">
+                    <button id="tab-sentence-1" onclick="setSentenceLevel(1)" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-purple-500 text-white shadow">
+                        📖 1레벨 (짧은 문장)
+                    </button>
+                    <button id="tab-sentence-2" onclick="setSentenceLevel(2)" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-purple-800 hover:bg-purple-100">
+                        📚 2레벨 (긴 문장)
+                    </button>
+                </div>
+
+                <div class="font-jua text-purple-700 bg-purple-50 px-3.5 py-1.5 rounded-xl border border-purple-200 text-sm sm:text-base">
+                    완성: <span id="sentenceScore" class="text-lg">0</span>문장
+                </div>
+            </div>
+
+            <!-- 문장 연습 카드 -->
+            <div class="flex-1 bg-white rounded-3xl border-4 border-purple-200 shadow-lg p-6 sm:p-10 flex flex-col items-center justify-center gap-6">
+                <div id="sentencePandaContainer" class="w-28 h-28 sm:w-32 sm:h-32"></div>
+
+                <!-- 제시 문장 (글자별 색상 피드백) -->
+                <div class="w-full max-w-2xl bg-purple-50 border-4 border-purple-200 rounded-3xl p-5 sm:p-6 text-center overflow-hidden">
+                    <p id="sentenceHintText" class="text-xs sm:text-sm font-bold text-purple-500 mb-2">1레벨 짧은 문장을 보고 똑같이 쳐보세요! (대나무 +3개 🎋)</p>
+                    <div id="sentenceDisplay" class="font-jua text-2xl sm:text-4xl tracking-wide leading-relaxed whitespace-pre-wrap break-words w-full">
+                        <!-- 글자별 span 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 문장 입력창 -->
+                <div class="w-full max-w-2xl flex flex-col gap-3">
+                    <div class="flex gap-2">
+                        <input id="sentenceInput" type="text" autocomplete="off" placeholder="문장을 따라 입력해보세요..." 
+                            class="flex-1 font-jua text-xl sm:text-2xl px-5 py-4 rounded-2xl border-4 border-purple-300 focus:border-emerald-400 focus:outline-none bg-white text-slate-800 shadow-inner" />
+                        <button onclick="checkSentenceInput(true)" class="btn-3d bg-purple-500 hover:bg-purple-600 text-white font-jua px-6 rounded-2xl text-xl">
+                            완료
+                        </button>
+                    </div>
+                    <!-- 진행률 바 -->
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                        <div id="sentenceProgressBar" class="h-full bg-gradient-to-r from-purple-400 to-emerald-400 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 6. 픽셀아트 놀이 화면 ==================== -->
+        <section id="view-pixel" class="hidden flex-1 flex flex-col gap-4">
+            <!-- 상단 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-rose-200 shadow-sm">
+                <button onclick="navigateTo('home')" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm sm:text-base">
+                    ⬅️ 놀이터 홈
+                </button>
+
+                <!-- 픽셀아트 모드 선택 탭 -->
+                <div class="flex items-center gap-1.5 bg-rose-50 p-1 rounded-xl border border-rose-200">
+                    <button id="tab-pixel-trace" onclick="setPixelMode('trace')" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-rose-500 text-white shadow">
+                        🎨 0·1 문제 풀기
+                    </button>
+                    <button id="tab-pixel-free" onclick="setPixelMode('free')" class="font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-rose-800 hover:bg-rose-100">
+                        🖌️ 자유 그리기
+                    </button>
+                </div>
+
+                <div class="font-jua text-rose-700 bg-rose-50 px-3.5 py-1.5 rounded-xl border border-rose-200 text-sm sm:text-base">
+                    완성: <span id="pixelScore" class="text-lg">0</span>작품
+                </div>
+            </div>
+
+            <!-- 픽셀아트 메인 작업 공간 -->
+            <div class="flex-1 bg-white rounded-3xl border-4 border-rose-200 shadow-lg p-4 sm:p-6 flex flex-col items-center justify-center gap-5">
+                <!-- 상단: 도안 선택 바 + 판다 응원 -->
+                <div class="w-full max-w-3xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <!-- 따라 그리기 도안 선택 바 -->
+                    <div id="pixelTemplateBar" class="w-full sm:w-auto flex-1 flex items-center justify-between gap-2 bg-rose-50 border-2 border-rose-200 rounded-2xl px-3 py-2">
+                        <button onclick="changePixelTemplate(-1)" class="w-9 h-9 rounded-xl bg-white hover:bg-rose-100 border border-rose-200 font-bold text-rose-600">◀</button>
+                        <div class="text-center">
+                            <span id="pixelTemplateTitle" class="font-jua text-lg text-rose-800">1단계</span>
+                            <div class="text-xs font-bold text-rose-500">완성도: <span id="pixelMatchPercent">0</span>%</div>
+                        </div>
+                        <button onclick="changePixelTemplate(1)" class="w-9 h-9 rounded-xl bg-white hover:bg-rose-100 border border-rose-200 font-bold text-rose-600">▶</button>
+                    </div>
+
+                    <!-- 판다 응원 말풍선 -->
+                    <div class="w-full sm:w-auto flex-1 bg-rose-50/70 border-2 border-rose-100 rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                        <div id="pixelPandaContainer" class="w-14 h-14 flex-shrink-0"></div>
+                        <p id="pixelSpeech" class="font-jua text-sm sm:text-base text-slate-700 leading-snug">
+                            왼쪽의 1과 0을 보고, 1인 칸을 오른쪽에서 눌러 색칠해 봐요! (대나무 +5개 🎋)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 중앙: 왼쪽(1과 0 문제판) + 오른쪽(눌러서 색칠하는 판) -->
+                <div class="w-full max-w-3xl flex flex-col md:flex-row items-center justify-center gap-6">
+                    <!-- 왼쪽: 1과 0 문제판 -->
+                    <div id="pixelProblemPanel" class="w-full max-w-[330px] flex flex-col items-center gap-2">
+                        <div id="pixelProblemTitle" class="font-jua text-sm sm:text-base text-rose-700 bg-rose-100 px-4 py-1 rounded-full">
+                            🔢 1단계 문제 (1은 색칠, 0은 빈칸)
+                        </div>
+                        <div id="pixelProblemGrid" class="w-full aspect-square bg-slate-100 p-2 rounded-2xl border-4 border-slate-300 shadow-inner grid grid-cols-8 gap-1">
+                            <!-- JS로 64칸 0/1 표시 -->
+                        </div>
+                    </div>
+
+                    <!-- 오른쪽: 색칠하기 캔버스 -->
+                    <div class="w-full max-w-[330px] flex flex-col items-center gap-2">
+                        <div class="font-jua text-sm sm:text-base text-emerald-700 bg-emerald-100 px-4 py-1 rounded-full">
+                            🎨 여기를 눌러서 색칠해요!
+                        </div>
+                        <div id="pixelGrid" class="pixel-grid w-full aspect-square bg-slate-100 p-2 rounded-2xl border-4 border-rose-300 shadow-inner grid grid-cols-8 gap-1">
+                            <!-- JS로 64칸 생성 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단: 색상 팔레트 + 보조 도구 버튼 -->
+                <div class="w-full max-w-3xl flex flex-col items-center gap-3">
+                    <div class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+                        <div id="pixelPalette" class="flex flex-wrap items-center justify-center gap-2">
+                            <!-- JS로 색상 버튼 렌더링 -->
+                        </div>
+                    </div>
+
+                    <div class="w-full flex flex-wrap items-center justify-center gap-2">
+                        <button id="pixelGuideToggleBtn" onclick="togglePixelGuide()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm">
+                            🕶️ 힌트 꺼짐
+                        </button>
+                        <button onclick="clearPixelGrid()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua px-4 py-2 rounded-xl text-sm">
+                            🗑️ 모두 지우기
+                        </button>
+                        <button onclick="downloadPixelArt()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua px-4 py-2 rounded-xl text-sm">
+                            💾 그림 저장
+                        </button>
+                    </div>
+
+                    <!-- 완성 시 나타나는 다음 단계 화살표 버튼 -->
+                    <div id="pixelNextBtnContainer" class="hidden w-full flex justify-center pt-1 animate-pop-in">
+                        <button onclick="changePixelTemplate(1)" class="btn-3d bg-gradient-to-r from-rose-500 to-orange-400 hover:from-rose-600 hover:to-orange-500 text-white font-jua px-7 py-3 rounded-2xl text-lg sm:text-xl flex items-center gap-2 shadow-lg">
+                            <span>다음 그림으로 이동</span>
+                            <span class="text-2xl leading-none">➡️</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 판다 꾸미기 (상점) 모달 ==================== -->
+    <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-pink-300 shadow-2xl max-w-lg w-full p-6 animate-pop-in max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-jua text-2xl text-pink-600 flex items-center gap-2">
+                    <span>🎀</span> 판다 꾸미기 옷장
+                </h3>
+                <button onclick="closeShopModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-lg">
+                    ✕
+                </button>
+            </div>
+
+            <!-- 미리보기 판다 -->
+            <div class="bg-gradient-to-b from-pink-50 to-emerald-50 rounded-2xl border-2 border-pink-100 p-4 flex flex-col items-center mb-5">
+                <div id="shopPandaPreview" class="w-36 h-36"></div>
+                <p class="font-jua text-slate-600 mt-1 text-sm">
+                    보유한 대나무: <span id="shopBambooCount" class="text-amber-600 text-lg">0</span> 🎋
+                </p>
+            </div>
+
+            <!-- 아이템 목록 -->
+            <div id="shopItemsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <!-- JS로 아이템 카드 렌더링 -->
+            </div>
+
+            <div class="mt-5 text-center">
+                <button onclick="closeShopModal()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua px-8 py-2.5 rounded-2xl text-lg">
+                    다 꾸몄어요!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <!-- ==================== 자바스크립트 로직 ==================== -->
+    <script>
+        /* =========================================================
+           1. 전역 상태 및 로컬 스토리지 관리
+           ========================================================= */
+        const STORAGE_KEY = 'panda_bamboo_playground_v1';
+
+        const state = {
+            bamboo: 0,
+            soundOn: true,
+            currentView: 'home',
+            unlockedItems: ['none'],
+            equippedItem: 'none',
+            // 마우스 놀이 상태
+            mouseMode: 'click',
+            mouseScore: 0,
+            // 자판 자리 놀이 상태
+            kbdLevel: 'basic',
+            kbdScore: 0,
+            kbdTarget: null,
+            // 한글 낱말 놀이 상태
+            wordLevel: 1,
+            wordScore: 0,
+            wordStreak: 0,
+            wordDeck: [],
+            currentWordObj: null,
+            nextWordObj: null,
+            // 문장 놀이 상태
+            sentenceLevel: 1,
+            sentenceScore: 0,
+            sentenceDeck: [],
+            currentSentence: '',
+            // 픽셀아트 놀이 상태
+            pixelMode: 'trace',
+            pixelScore: 0,
+            pixelTemplateIdx: 0,
+            pixelColor: '#ef4444',
+            pixelGridData: Array(64).fill(''),
+            showPixelGuide: false,
+            pixelCompleted: false,
+            isPixelDrawing: false,
+            pixelDrawPaintMode: 'paint'
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const saved = JSON.parse(raw);
+                    if (typeof saved.bamboo === 'number') state.bamboo = saved.bamboo;
+                    if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
+                    if (Array.isArray(saved.unlockedItems)) state.unlockedItems = saved.unlockedItems;
+                    if (typeof saved.equippedItem === 'string') state.equippedItem = saved.equippedItem;
+                }
+            } catch (e) {
+                console.warn('저장된 데이터를 불러오지 못했습니다:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    bamboo: state.bamboo,
+                    soundOn: state.soundOn,
+                    unlockedItems: state.unlockedItems,
+                    equippedItem: state.equippedItem
+                }));
+            } catch (e) {
+                console.warn('데이터 저장 실패:', e);
+            }
+        }
+
+        function addBamboo(amount, showEffect = true) {
+            state.bamboo += amount;
+            saveState();
+            updateBambooUI();
+            if (showEffect) {
+                const badge = document.getElementById('bambooBadge');
+                if (badge) {
+                    badge.classList.remove('animate-panda-jump');
+                    void badge.offsetWidth;
+                    badge.classList.add('animate-panda-jump');
+                }
+            }
+        }
+
+        function updateBambooUI() {
+            const countEl = document.getElementById('bambooCount');
+            if (countEl) countEl.textContent = state.bamboo;
+            const shopEl = document.getElementById('shopBambooCount');
+            if (shopEl) shopEl.textContent = state.bamboo;
+        }
+
+        /* =========================================================
+           2. Web Audio API 효과음 및 토스트 알림
+           ========================================================= */
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (!state.soundOn) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                if (type === 'pop') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'success') {
+                    const notes = [523.25, 659.25, 783.99]; // 도 미 솔
+                    notes.forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                        gain.gain.setValueAtTime(0.16, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.24);
+                    });
+                } else if (type === 'fanfare') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                        gain.gain.setValueAtTime(0.18, now + i * 0.09);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.3);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.09);
+                        osc.stop(now + i * 0.09 + 0.32);
+                    });
+                } else if (type === 'error') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(160, now + 0.16);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                }
+            } catch (e) {
+                // 오디오 재생 불가 환경 무시
+            }
+        }
+
+        function toggleSound() {
+            state.soundOn = !state.soundOn;
+            saveState();
+            const btn = document.getElementById('soundToggleBtn');
+            if (btn) btn.textContent = state.soundOn ? '🔊' : '🔇';
+            if (state.soundOn) playSound('pop');
+            showToast(state.soundOn ? '소리가 켜졌어요! 🔊' : '소리가 꺼졌어요! 🔇');
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-800/90 text-white font-jua px-5 py-2.5 rounded-full shadow-lg text-sm sm:text-base animate-pop-in';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 1700);
+        }
+
+        /* =========================================================
+           3. 귀여운 판다 캐릭터 SVG 렌더링
+           ========================================================= */
+        function getPandaSVG(mood = 'normal', accessory = state.equippedItem) {
+            const eyes = mood === 'happy'
+                ? `
+                    <path d="M56 76 Q64 68 72 76" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                    <path d="M128 76 Q136 68 144 76" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                  `
+                : `
+                    <circle cx="66" cy="76" r="7" fill="#ffffff"/>
+                    <circle cx="68" cy="74" r="3" fill="#1e293b"/>
+                    <circle cx="134" cy="76" r="7" fill="#ffffff"/>
+                    <circle cx="132" cy="74" r="3" fill="#1e293b"/>
+                  `;
+
+            const mouth = mood === 'happy'
+                ? `<path d="M88 106 Q100 120 112 106" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="#fb7185"/>`
+                : `<path d="M88 106 Q94 114 100 106 Q106 114 112 106" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+
+            let accSVG = '';
+            if (accessory === 'ribbon') {
+                accSVG = `
+                    <g transform="translate(122, 22) rotate(18)">
+                        <path d="M0 14 L-18 2 L-16 26 Z" fill="#f43f5e" stroke="#be123c" stroke-width="2"/>
+                        <path d="M0 14 L18 2 L16 26 Z" fill="#f43f5e" stroke="#be123c" stroke-width="2"/>
+                        <circle cx="0" cy="14" r="6" fill="#fda4af" stroke="#be123c" stroke-width="2"/>
+                    </g>`;
+            } else if (accessory === 'crown') {
+                accSVG = `
+                    <g transform="translate(100, 26)">
+                        <path d="M-26 14 L-22 -12 L-8 2 L0 -18 L8 2 L22 -12 L26 14 Z" fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/>
+                        <circle cx="0" cy="4" r="4" fill="#ef4444"/>
+                        <circle cx="-14" cy="6" r="3" fill="#38bdf8"/>
+                        <circle cx="14" cy="6" r="3" fill="#38bdf8"/>
+                    </g>`;
+            } else if (accessory === 'sunglasses') {
+                accSVG = `
+                    <g>
+                        <rect x="44" y="64" width="44" height="26" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                        <rect x="112" y="64" width="44" height="26" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                        <line x1="88" y1="74" x2="112" y2="74" stroke="#38bdf8" stroke-width="4"/>
+                        <line x1="52" y1="71" x2="64" y2="71" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                        <line x1="120" y1="71" x2="132" y2="71" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                    </g>`;
+            } else if (accessory === 'sprout') {
+                accSVG = `
+                    <g transform="translate(100, 30)">
+                        <path d="M0 12 Q0 -4 0 -10" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="-12" cy="-12" rx="12" ry="7" transform="rotate(-25 -12 -12)" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+                        <ellipse cx="12" cy="-12" rx="12" ry="7" transform="rotate(25 12 -12)" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
+                    </g>`;
+            } else if (accessory === 'scarf') {
+                accSVG = `
+                    <g>
+                        <path d="M52 132 Q100 152 148 132 L144 150 Q100 168 56 150 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="2.5"/>
+                        <rect x="118" y="142" width="18" height="32" rx="6" fill="#ef4444" stroke="#b91c1c" stroke-width="2.5"/>
+                        <line x1="122" y1="154" x2="132" y2="154" stroke="#fef08a" stroke-width="3"/>
+                        <line x1="122" y1="164" x2="132" y2="164" stroke="#fef08a" stroke-width="3"/>
+                    </g>`;
+            }
+
+            return `
+                <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md">
+                    <!-- 귀 -->
+                    <circle cx="46" cy="52" r="24" fill="#1e293b"/>
+                    <circle cx="46" cy="52" r="11" fill="#475569"/>
+                    <circle cx="154" cy="52" r="24" fill="#1e293b"/>
+                    <circle cx="154" cy="52" r="11" fill="#475569"/>
+                    <!-- 몸통 -->
+                    <ellipse cx="100" cy="158" rx="52" ry="38" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
+                    <!-- 팔 -->
+                    <ellipse cx="52" cy="152" rx="18" ry="26" transform="rotate(24 52 152)" fill="#1e293b"/>
+                    <ellipse cx="148" cy="152" rx="18" ry="26" transform="rotate(-24 148 152)" fill="#1e293b"/>
+                    <!-- 얼굴 -->
+                    <ellipse cx="100" cy="92" rx="66" ry="56" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
+                    <!-- 눈 무늬 -->
+                    <ellipse cx="66" cy="80" rx="20" ry="24" transform="rotate(-15 66 80)" fill="#1e293b"/>
+                    <ellipse cx="134" cy="80" rx="20" ry="24" transform="rotate(15 134 80)" fill="#1e293b"/>
+                    <!-- 눈동자 -->
+                    ${eyes}
+                    <!-- 볼터치 -->
+                    <ellipse cx="48" cy="102" rx="10" ry="6" fill="#fda4af" opacity="0.75"/>
+                    <ellipse cx="152" cy="102" rx="10" ry="6" fill="#fda4af" opacity="0.75"/>
+                    <!-- 코와 입 -->
+                    <ellipse cx="100" cy="94" rx="9" ry="6" fill="#1e293b"/>
+                    ${mouth}
+                    <!-- 액세서리 -->
+                    ${accSVG}
+                </svg>
+            `;
+        }
+
+        function renderAllPandas(mood = 'normal') {
+            const containers = [
+                'homePandaContainer',
+                'kbdPandaContainer',
+                'wordPandaContainer',
+                'sentencePandaContainer',
+                'pixelPandaContainer',
+                'shopPandaPreview'
+            ];
+            containers.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = getPandaSVG(mood, state.equippedItem);
+            });
+        }
+
+        function bouncePanda(containerId) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            el.innerHTML = getPandaSVG('happy', state.equippedItem);
+            el.classList.remove('animate-panda-jump');
+            void el.offsetWidth;
+            el.classList.add('animate-panda-jump');
+            setTimeout(() => {
+                el.innerHTML = getPandaSVG('normal', state.equippedItem);
+            }, 700);
+        }
+
+        const PANDA_GREETINGS = [
+            '헤헤, 간지러워요! 같이 놀아줘서 고마워! 🐼',
+            '대나무가 너무 맛있어! 오늘도 화이팅! 🎋',
+            '너는 정말 최고의 친구야! 어떤 놀이를 할까? ✨',
+            '판다 꾸미기 옷장도 구경해 봐! 🎀'
+        ];
+
+        function petPanda() {
+            playSound('pop');
+            bouncePanda('homePandaContainer');
+            const speech = document.getElementById('pandaSpeech');
+            if (speech) {
+                const msg = PANDA_GREETINGS[Math.floor(Math.random() * PANDA_GREETINGS.length)];
+                speech.textContent = msg;
+            }
+        }
+
+        /* =========================================================
+           4. 화면 전환 네비게이션
+           ========================================================= */
+        function navigateTo(view) {
+            playSound('pop');
+            state.currentView = view;
+
+            const views = ['home', 'mouse', 'keyboard', 'word', 'sentence', 'pixel'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) {
+                    if (v === view) el.classList.remove('hidden');
+                    else el.classList.add('hidden');
+                }
+            });
+
+            renderAllPandas();
+
+            if (view === 'mouse') {
+                initMouseGame();
+            } else if (view === 'keyboard') {
+                initKeyboardGame();
+            } else if (view === 'word') {
+                initWordGame();
+            } else if (view === 'sentence') {
+                initSentenceGame();
+            } else if (view === 'pixel') {
+                initPixelGame();
+            }
+        }
+
+        /* =========================================================
+           5. 놀이 1: 마우스 놀이 (클릭 / 더블클릭 / 드래그)
+           ========================================================= */
+        function setMouseMode(mode) {
+            playSound('pop');
+            state.mouseMode = mode;
+            ['click', 'dblclick', 'drag'].forEach(m => {
+                const btn = document.getElementById(`tab-mouse-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-sky-500 text-white shadow';
+                } else {
+                    btn.className = 'font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-sky-700 hover:bg-sky-100';
+                }
+            });
+            initMouseGame();
+        }
+
+        function initMouseGame() {
+            const stage = document.getElementById('mouseStage');
+            const instruction = document.getElementById('mouseInstruction');
+            if (!stage || !instruction) return;
+            stage.innerHTML = '';
+
+            if (state.mouseMode === 'click') {
+                instruction.textContent = '통통 튀어나오는 대나무를 마우스로 콕! 한 번 눌러보세요! (대나무 +1개 🎋)';
+                spawnClickTarget();
+            } else if (state.mouseMode === 'dblclick') {
+                instruction.textContent = '선물 상자를 빠르게 두 번(더블클릭) 눌러 열어보세요! (대나무 +2개 🎋)';
+                spawnDblClickTarget();
+            } else if (state.mouseMode === 'drag') {
+                instruction.textContent = '맛있는 대나무를 꾹 눌러서 배고픈 판다에게 끌어다 주세요! (대나무 +2개 🎋)';
+                setupDragStage();
+            }
+        }
+
+        function spawnFloatingText(stage, x, y, text) {
+            const el = document.createElement('div');
+            el.className = 'pointer-events-none absolute font-jua text-2xl text-emerald-600 animate-float-up z-30';
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.textContent = text;
+            stage.appendChild(el);
+            setTimeout(() => el.remove(), 850);
+        }
+
+        function spawnClickTarget() {
+            const stage = document.getElementById('mouseStage');
+            if (!stage || state.currentView !== 'mouse' || state.mouseMode !== 'click') return;
+            stage.innerHTML = '';
+
+            const btn = document.createElement('button');
+            const maxX = Math.max(40, stage.clientWidth - 110);
+            const maxY = Math.max(40, stage.clientHeight - 110);
+            const left = 20 + Math.random() * (maxX - 20);
+            const top = 20 + Math.random() * (maxY - 20);
+
+            btn.className = 'btn-3d absolute w-24 h-24 rounded-full bg-white border-4 border-emerald-400 shadow-lg flex flex-col items-center justify-center animate-pop-in hover:scale-105';
+            btn.style.left = `${left}px`;
+            btn.style.top = `${top}px`;
+            btn.innerHTML = `<span class="text-4xl">🎋</span><span class="font-jua text-xs text-emerald-700 mt-0.5">콕!</span>`;
+
+            btn.onclick = () => {
+                playSound('success');
+                state.mouseScore += 1;
+                document.getElementById('mouseScore').textContent = state.mouseScore;
+                addBamboo(1);
+                spawnFloatingText(stage, left + 20, top, '+1 🎋');
+                btn.remove();
+                setTimeout(spawnClickTarget, 260);
+            };
+            stage.appendChild(btn);
+        }
+
+        function spawnDblClickTarget() {
+            const stage = document.getElementById('mouseStage');
+            if (!stage || state.currentView !== 'mouse' || state.mouseMode !== 'dblclick') return;
+            stage.innerHTML = '';
+
+            const box = document.createElement('button');
+            const maxX = Math.max(50, stage.clientWidth - 130);
+            const maxY = Math.max(50, stage.clientHeight - 130);
+            const left = 25 + Math.random() * (maxX - 25);
+            const top = 25 + Math.random() * (maxY - 25);
+
+            box.className = 'btn-3d absolute w-28 h-28 rounded-3xl bg-gradient-to-br from-amber-100 to-yellow-200 border-4 border-amber-400 shadow-lg flex flex-col items-center justify-center animate-pop-in';
+            box.style.left = `${left}px`;
+            box.style.top = `${top}px`;
+            box.innerHTML = `<span class="text-5xl">🎁</span><span class="font-jua text-xs text-amber-800 mt-1">따닥! 두 번!</span>`;
+
+            let lastTap = 0;
+            const openGift = () => {
+                playSound('fanfare');
+                state.mouseScore += 1;
+                document.getElementById('mouseScore').textContent = state.mouseScore;
+                addBamboo(2);
+                spawnFloatingText(stage, left + 16, top, '대성공! +2 🎋');
+                box.remove();
+                setTimeout(spawnDblClickTarget, 350);
+            };
+
+            box.addEventListener('dblclick', openGift);
+            // 터치 기기용 더블탭 지원
+            box.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                const now = Date.now();
+                if (now - lastTap < 350) {
+                    openGift();
+                    lastTap = 0;
+                } else {
+                    lastTap = now;
+                    playSound('pop');
+                    box.classList.remove('animate-shake');
+                    void box.offsetWidth;
+                    box.classList.add('animate-shake');
+                }
+            });
+            box.addEventListener('click', () => {
+                playSound('pop');
+                box.classList.remove('animate-shake');
+                void box.offsetWidth;
+                box.classList.add('animate-shake');
+            });
+
+            stage.appendChild(box);
+        }
+
+        function setupDragStage() {
+            const stage = document.getElementById('mouseStage');
+            if (!stage) return;
+            stage.innerHTML = '';
+
+            // 판다 드롭존 (우측 중앙)
+            const dropZone = document.createElement('div');
+            dropZone.id = 'pandaDropZone';
+            dropZone.className = 'absolute right-6 sm:right-14 top-1/2 -translate-y-1/2 w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-white/80 border-4 border-dashed border-emerald-400 flex flex-col items-center justify-center p-3 transition-transform';
+            dropZone.innerHTML = `
+                <div class="w-28 h-28 sm:w-32 sm:h-32 pointer-events-none">${getPandaSVG('normal', state.equippedItem)}</div>
+                <span class="font-jua text-xs sm:text-sm text-emerald-700 -mt-2">여기로 주세요!</span>
+            `;
+            stage.appendChild(dropZone);
+
+            spawnDraggableBamboo();
+        }
+
+        function spawnDraggableBamboo() {
+            const stage = document.getElementById('mouseStage');
+            const dropZone = document.getElementById('pandaDropZone');
+            if (!stage || !dropZone || state.mouseMode !== 'drag') return;
+
+            const oldItem = document.getElementById('dragBambooItem');
+            if (oldItem) oldItem.remove();
+
+            const item = document.createElement('div');
+            item.id = 'dragBambooItem';
+            item.className = 'drag-item absolute w-24 h-24 rounded-3xl bg-white border-4 border-amber-400 shadow-lg flex flex-col items-center justify-center animate-pop-in z-20';
+            const topPos = 40 + Math.random() * Math.max(60, stage.clientHeight - 160);
+            item.style.left = '36px';
+            item.style.top = `${topPos}px`;
+            item.innerHTML = `<span class="text-5xl pointer-events-none">🎋</span><span class="font-jua text-xs text-amber-700 pointer-events-none">끌어주세요</span>`;
+
+            let isDragging = false;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            const onPointerDown = (e) => {
+                isDragging = true;
+                playSound('pop');
+                item.setPointerCapture(e.pointerId);
+                const rect = item.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                item.classList.add('scale-110', 'shadow-2xl');
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                const stageRect = stage.getBoundingClientRect();
+                let newLeft = e.clientX - stageRect.left - offsetX;
+                let newTop = e.clientY - stageRect.top - offsetY;
+                newLeft = Math.max(0, Math.min(stageRect.width - item.offsetWidth, newLeft));
+                newTop = Math.max(0, Math.min(stageRect.height - item.offsetHeight, newTop));
+                item.style.left = `${newLeft}px`;
+                item.style.top = `${newTop}px`;
+
+                // 드롭존 근접 효과
+                const itemRect = item.getBoundingClientRect();
+                const dropRect = dropZone.getBoundingClientRect();
+                const hit = !(itemRect.right < dropRect.left || itemRect.left > dropRect.right || itemRect.bottom < dropRect.top || itemRect.top > dropRect.bottom);
+                if (hit) dropZone.classList.add('scale-110', 'bg-emerald-100');
+                else dropZone.classList.remove('scale-110', 'bg-emerald-100');
+            };
+
+            const onPointerUp = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                item.classList.remove('scale-110', 'shadow-2xl');
+                dropZone.classList.remove('scale-110', 'bg-emerald-100');
+
+                const itemRect = item.getBoundingClientRect();
+                const dropRect = dropZone.getBoundingClientRect();
+                const hit = !(itemRect.right < dropRect.left || itemRect.left > dropRect.right || itemRect.bottom < dropRect.top || itemRect.top > dropRect.bottom);
+
+                if (hit) {
+                    playSound('fanfare');
+                    state.mouseScore += 1;
+                    document.getElementById('mouseScore').textContent = state.mouseScore;
+                    addBamboo(2);
+                    const stageRect = stage.getBoundingClientRect();
+                    spawnFloatingText(stage, dropRect.left - stageRect.left + 30, dropRect.top - stageRect.top, '냠냠! +2 🎋');
+                    dropZone.innerHTML = `
+                        <div class="w-28 h-28 sm:w-32 sm:h-32 pointer-events-none animate-panda-jump">${getPandaSVG('happy', state.equippedItem)}</div>
+                        <span class="font-jua text-xs sm:text-sm text-emerald-700 -mt-2">맛있어요!</span>
+                    `;
+                    item.remove();
+                    setTimeout(() => {
+                        if (state.mouseMode === 'drag' && document.getElementById('pandaDropZone')) {
+                            dropZone.innerHTML = `
+                                <div class="w-28 h-28 sm:w-32 sm:h-32 pointer-events-none">${getPandaSVG('normal', state.equippedItem)}</div>
+                                <span class="font-jua text-xs sm:text-sm text-emerald-700 -mt-2">여기로 주세요!</span>
+                            `;
+                            spawnDraggableBamboo();
+                        }
+                    }, 600);
+                }
+            };
+
+            item.addEventListener('pointerdown', onPointerDown);
+            item.addEventListener('pointermove', onPointerMove);
+            item.addEventListener('pointerup', onPointerUp);
+
+            stage.appendChild(item);
+        }
+
+        /* =========================================================
+           6. 놀이 2: 자판 자리 놀이 (가상 두벌식 키보드)
+           ========================================================= */
+        const KEYBOARD_ROWS = [
+            [
+                { code: 'KeyQ', eng: 'Q', kor: 'ㅂ', hand: 'left' },
+                { code: 'KeyW', eng: 'W', kor: 'ㅈ', hand: 'left' },
+                { code: 'KeyE', eng: 'E', kor: 'ㄷ', hand: 'left' },
+                { code: 'KeyR', eng: 'R', kor: 'ㄱ', hand: 'left' },
+                { code: 'KeyT', eng: 'T', kor: 'ㅅ', hand: 'left' },
+                { code: 'KeyY', eng: 'Y', kor: 'ㅛ', hand: 'right' },
+                { code: 'KeyU', eng: 'U', kor: 'ㅕ', hand: 'right' },
+                { code: 'KeyI', eng: 'I', kor: 'ㅑ', hand: 'right' },
+                { code: 'KeyO', eng: 'O', kor: 'ㅐ', hand: 'right' },
+                { code: 'KeyP', eng: 'P', kor: 'ㅔ', hand: 'right' }
+            ],
+            [
+                { code: 'KeyA', eng: 'A', kor: 'ㅁ', hand: 'left' },
+                { code: 'KeyS', eng: 'S', kor: 'ㄴ', hand: 'left' },
+                { code: 'KeyD', eng: 'D', kor: 'ㅇ', hand: 'left' },
+                { code: 'KeyF', eng: 'F', kor: 'ㄹ', hand: 'left' },
+                { code: 'KeyG', eng: 'G', kor: 'ㅎ', hand: 'left' },
+                { code: 'KeyH', eng: 'H', kor: 'ㅗ', hand: 'right' },
+                { code: 'KeyJ', eng: 'J', kor: 'ㅓ', hand: 'right' },
+                { code: 'KeyK', eng: 'K', kor: 'ㅏ', hand: 'right' },
+                { code: 'KeyL', eng: 'L', kor: 'ㅣ', hand: 'right' }
+            ],
+            [
+                { code: 'KeyZ', eng: 'Z', kor: 'ㅋ', hand: 'left' },
+                { code: 'KeyX', eng: 'X', kor: 'ㅌ', hand: 'left' },
+                { code: 'KeyC', eng: 'C', kor: 'ㅊ', hand: 'left' },
+                { code: 'KeyV', eng: 'V', kor: 'ㅍ', hand: 'left' },
+                { code: 'KeyB', eng: 'B', kor: 'ㅠ', hand: 'right' },
+                { code: 'KeyN', eng: 'N', kor: 'ㅜ', hand: 'right' },
+                { code: 'KeyM', eng: 'M', kor: 'ㅡ', hand: 'right' }
+            ]
+        ];
+
+        const ALL_KEYS = KEYBOARD_ROWS.flat();
+
+        function renderVirtualKeyboard() {
+            const container = document.getElementById('virtualKeyboard');
+            if (!container) return;
+            container.innerHTML = '';
+
+            KEYBOARD_ROWS.forEach((row, rowIdx) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex justify-center gap-1.5 sm:gap-2';
+                if (rowIdx === 1) rowDiv.classList.add('pl-4');
+                if (rowIdx === 2) rowDiv.classList.add('pl-10');
+
+                row.forEach(k => {
+                    const btn = document.createElement('button');
+                    btn.id = `vkey-${k.code}`;
+                    const handBg = k.hand === 'left'
+                        ? 'bg-sky-50 border-sky-200 text-sky-900'
+                        : 'bg-rose-50 border-rose-200 text-rose-900';
+                    btn.className = `kbd-key w-12 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 flex flex-col items-center justify-center relative ${handBg}`;
+                    btn.innerHTML = `
+                        <span class="font-jua text-xl sm:text-2xl leading-none">${k.kor}</span>
+                        <span class="text-[10px] font-bold opacity-50 mt-0.5">${k.eng}</span>
+                    `;
+                    btn.onclick = () => handleKeyboardPress(k.code);
+                    rowDiv.appendChild(btn);
+                });
+                container.appendChild(rowDiv);
+            });
+        }
+
+        function setKeyboardLevel(level) {
+            playSound('pop');
+            state.kbdLevel = level;
+            ['basic', 'consonant', 'vowel', 'all'].forEach(lv => {
+                const btn = document.getElementById(`tab-kbd-${lv}`);
+                if (!btn) return;
+                if (lv === level) {
+                    btn.className = 'font-jua px-3 py-1.5 rounded-lg text-sm bg-emerald-500 text-white shadow';
+                } else {
+                    btn.className = 'font-jua px-3 py-1.5 rounded-lg text-sm text-emerald-700 hover:bg-emerald-100';
+                }
+            });
+            pickNextKeyTarget();
+        }
+
+        function getKeyboardPool() {
+            if (state.kbdLevel === 'basic') {
+                return KEYBOARD_ROWS[1]; // 중열 기초 자리 (ㅁㄴㅇㄹㅎㅗㅓㅏㅣ)
+            } else if (state.kbdLevel === 'consonant') {
+                return ALL_KEYS.filter(k => k.hand === 'left');
+            } else if (state.kbdLevel === 'vowel') {
+                return ALL_KEYS.filter(k => k.hand === 'right');
+            }
+            return ALL_KEYS;
+        }
+
+        function initKeyboardGame() {
+            renderVirtualKeyboard();
+            pickNextKeyTarget();
+        }
+
+        function pickNextKeyTarget() {
+            const pool = getKeyboardPool();
+            let next = pool[Math.floor(Math.random() * pool.length)];
+            if (state.kbdTarget && pool.length > 1) {
+                while (next.code === state.kbdTarget.code) {
+                    next = pool[Math.floor(Math.random() * pool.length)];
+                }
+            }
+            state.kbdTarget = next;
+
+            // UI 업데이트
+            document.getElementById('targetCharBox').textContent = next.kor;
+            const hint = document.getElementById('targetHandHint');
+            if (next.hand === 'left') {
+                hint.textContent = '👈 왼손 자리예요!';
+                hint.className = 'inline-block bg-sky-100 text-sky-800 font-jua px-3 py-1 rounded-full text-sm mb-1.5';
+            } else {
+                hint.textContent = '👉 오른손 자리예요!';
+                hint.className = 'inline-block bg-rose-100 text-rose-800 font-jua px-3 py-1 rounded-full text-sm mb-1.5';
+            }
+
+            // 가상 키보드 하이라이트 갱신
+            document.querySelectorAll('.kbd-key').forEach(el => el.classList.remove('target-key'));
+            const targetBtn = document.getElementById(`vkey-${next.code}`);
+            if (targetBtn) targetBtn.classList.add('target-key');
+        }
+
+        function handleKeyboardPress(code) {
+            if (state.currentView !== 'keyboard' || !state.kbdTarget) return;
+
+            const keyEl = document.getElementById(`vkey-${code}`);
+            if (keyEl) {
+                keyEl.classList.add('pressed');
+                setTimeout(() => keyEl.classList.remove('pressed'), 140);
+            }
+
+            const feedback = document.getElementById('kbdFeedback');
+            if (code === state.kbdTarget.code) {
+                playSound('success');
+                state.kbdScore += 1;
+                document.getElementById('kbdScore').textContent = state.kbdScore;
+                addBamboo(1);
+                bouncePanda('kbdPandaContainer');
+                feedback.textContent = `정답이에요! '${state.kbdTarget.kor}' 잘 눌렀어요! (+1 🎋)`;
+                feedback.className = 'font-jua text-lg text-emerald-600';
+                pickNextKeyTarget();
+            } else {
+                const pressedObj = ALL_KEYS.find(k => k.code === code);
+                if (!pressedObj) return;
+                playSound('error');
+                const box = document.getElementById('targetCharBox');
+                box.classList.remove('animate-shake');
+                void box.offsetWidth;
+                box.classList.add('animate-shake');
+                feedback.textContent = `앗! 초록색으로 빛나는 '${state.kbdTarget.kor}' 자리를 눌러봐요!`;
+                feedback.className = 'font-jua text-lg text-rose-500';
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.currentView === 'keyboard') {
+                if (ALL_KEYS.some(k => k.code === e.code)) {
+                    e.preventDefault();
+                    handleKeyboardPress(e.code);
+                }
+            }
+        });
+
+        /* =========================================================
+           7. 놀이 3: 한글 낱말 타자 놀이
+              1단계: 받침 없는 낱말 / 2단계: 받침 있는 낱말 / 3단계: 쌍자음 포함 낱말
+           ========================================================= */
+        const WORD_LIST_LV1 = [
+            { word: '대나무', emoji: '🎋' },
+            { word: '사과', emoji: '🍎' },
+            { word: '바나나', emoji: '🍌' },
+            { word: '나비', emoji: '🦋' },
+            { word: '고래', emoji: '🐳' },
+            { word: '기차', emoji: '🚂' },
+            { word: '오리', emoji: '🦆' },
+            { word: '하마', emoji: '🦛' },
+            { word: '포도', emoji: '🍇' },
+            { word: '모자', emoji: '🧢' },
+            { word: '우유', emoji: '🥛' },
+            { word: '피자', emoji: '🍕' },
+            { word: '치즈', emoji: '🧀' },
+            { word: '도토리', emoji: '🌰' },
+            { word: '개구리', emoji: '🐸' },
+            { word: '여우', emoji: '🦊' },
+            { word: '사자', emoji: '🦁' },
+            { word: '바다', emoji: '🌊' },
+            { word: '무지개', emoji: '🌈' },
+            { word: '고구마', emoji: '🍠' },
+            { word: '주스', emoji: '🧃' },
+            { word: '케이크', emoji: '🎂' },
+            { word: '나무', emoji: '🌳' },
+            { word: '다리', emoji: '🌉' },
+            { word: '돼지', emoji: '🐷' },
+            { word: '너구리', emoji: '🦝' },
+            { word: '시소', emoji: '🎠' },
+            { word: '그네', emoji: '🛝' },
+            { word: '보트', emoji: '⛵' },
+            { word: '스키', emoji: '🎿' },
+            { word: '파도', emoji: '🌊' },
+            { word: '호수', emoji: '🏞️' },
+            { word: '구두', emoji: '👞' },
+            { word: '치마', emoji: '👗' },
+            { word: '바지', emoji: '👖' },
+            { word: '베개', emoji: '🛏️' },
+            { word: '비누', emoji: '🧼' },
+            { word: '수저', emoji: '🥄' },
+            { word: '가위', emoji: '✂️' },
+            { word: '주사위', emoji: '🎲' },
+            { word: '피아노', emoji: '🎹' },
+            { word: '기타', emoji: '🎸' },
+            { word: '시계', emoji: '⏰' },
+            { word: '카메라', emoji: '📷' },
+            { word: '토마토', emoji: '🍅' },
+            { word: '체리', emoji: '🍒' },
+            { word: '키위', emoji: '🥝' },
+            { word: '오이', emoji: '🥒' },
+            { word: '가지', emoji: '🍆' },
+            { word: '버터', emoji: '🧈' },
+            { word: '카레', emoji: '🍛' },
+            { word: '쿠키', emoji: '🍪' },
+            { word: '두부', emoji: '🧊' },
+            { word: '우주', emoji: '🌌' },
+            { word: '자두', emoji: '🍑' },
+            { word: '매미', emoji: '🪲' },
+            { word: '제비', emoji: '🐦' },
+            { word: '타조', emoji: '🦤' }
+        ];
+
+        const WORD_LIST_LV2 = [
+            { word: '판다', emoji: '🐼' },
+            { word: '강아지', emoji: '🐶' },
+            { word: '고양이', emoji: '🐱' },
+            { word: '하늘', emoji: '🌤️' },
+            { word: '구름', emoji: '☁️' },
+            { word: '수박', emoji: '🍉' },
+            { word: '학교', emoji: '🏫' },
+            { word: '친구', emoji: '🤝' },
+            { word: '사랑', emoji: '💖' },
+            { word: '공룡', emoji: '🦕' },
+            { word: '자동차', emoji: '🚗' },
+            { word: '비행기', emoji: '✈️' },
+            { word: '거북이', emoji: '🐢' },
+            { word: '펭귄', emoji: '🐧' },
+            { word: '우산', emoji: '☂️' },
+            { word: '기린', emoji: '🦒' },
+            { word: '호랑이', emoji: '🐯' },
+            { word: '연필', emoji: '✏️' },
+            { word: '가방', emoji: '🎒' },
+            { word: '별빛', emoji: '✨' },
+            { word: '선생님', emoji: '👩‍🏫' },
+            { word: '운동장', emoji: '⚽' },
+            { word: '도서관', emoji: '📚' },
+            { word: '놀이터', emoji: '🛝' },
+            { word: '동물원', emoji: '🦁' },
+            { word: '소방차', emoji: '🚒' },
+            { word: '경찰차', emoji: '🚓' },
+            { word: '구급차', emoji: '🚑' },
+            { word: '자전거', emoji: '🚲' },
+            { word: '지하철', emoji: '🚇' },
+            { word: '우주선', emoji: '🚀' },
+            { word: '달님', emoji: '🌙' },
+            { word: '태양', emoji: '☀️' },
+            { word: '바람', emoji: '💨' },
+            { word: '눈사람', emoji: '⛄' },
+            { word: '선물', emoji: '🎁' },
+            { word: '풍선', emoji: '🎈' },
+            { word: '음악', emoji: '🎵' },
+            { word: '미술', emoji: '🎨' },
+            { word: '동화책', emoji: '📖' },
+            { word: '공책', emoji: '📓' },
+            { word: '필통', emoji: '✏️' },
+            { word: '책상', emoji: '🪑' },
+            { word: '창문', emoji: '🪟' },
+            { word: '단풍', emoji: '🍁' },
+            { word: '여름', emoji: '🏖️' },
+            { word: '가을', emoji: '🍂' },
+            { word: '겨울', emoji: '❄️' },
+            { word: '다람쥐', emoji: '🐿️' },
+            { word: '병아리', emoji: '🐥' },
+            { word: '원숭이', emoji: '🐒' },
+            { word: '곰돌이', emoji: '🧸' },
+            { word: '당근', emoji: '🥕' },
+            { word: '감자', emoji: '🥔' },
+            { word: '옥수수', emoji: '🌽' },
+            { word: '김밥', emoji: '🍙' },
+            { word: '만두', emoji: '🥟' },
+            { word: '라면', emoji: '🍜' },
+            { word: '햄버거', emoji: '🍔' },
+            { word: '아이스크림', emoji: '🍦' }
+        ];
+
+        const WORD_LIST_LV3 = [
+            { word: '토끼', emoji: '🐰' },
+            { word: '딸기', emoji: '🍓' },
+            { word: '아빠', emoji: '👨' },
+            { word: '오빠', emoji: '👦' },
+            { word: '코끼리', emoji: '🐘' },
+            { word: '까치', emoji: '🐦' },
+            { word: '꽃게', emoji: '🦀' },
+            { word: '꿀벌', emoji: '🐝' },
+            { word: '떡볶이', emoji: '🥘' },
+            { word: '빵집', emoji: '🥖' },
+            { word: '뽀뽀', emoji: '💋' },
+            { word: '씨앗', emoji: '🌱' },
+            { word: '썰매', emoji: '🛷' },
+            { word: '찌개', emoji: '🍲' },
+            { word: '짝꿍', emoji: '👯' },
+            { word: '꼬리', emoji: '🦊' },
+            { word: '뚝딱', emoji: '🔨' },
+            { word: '삐약이', emoji: '🐥' },
+            { word: '꾀꼬리', emoji: '🐦' },
+            { word: '까마귀', emoji: '🐦‍⬛' },
+            { word: '꽃잎', emoji: '🌸' },
+            { word: '꽃밭', emoji: '🌷' },
+            { word: '꾸러미', emoji: '📦' },
+            { word: '껍질', emoji: '🍌' },
+            { word: '꼬마', emoji: '🧒' },
+            { word: '꿀단지', emoji: '🍯' },
+            { word: '땅콩', emoji: '🥜' },
+            { word: '떡국', emoji: '🥣' },
+            { word: '땀방울', emoji: '💧' },
+            { word: '똑똑이', emoji: '💡' },
+            { word: '뚜껑', emoji: '🫕' },
+            { word: '빨강', emoji: '🔴' },
+            { word: '빨대', emoji: '🥤' },
+            { word: '식빵', emoji: '🍞' },
+            { word: '팥빵', emoji: '🥐' },
+            { word: '쑥떡', emoji: '🍡' },
+            { word: '쓰레기통', emoji: '🗑️' },
+            { word: '쌍둥이', emoji: '👯' },
+            { word: '쌀밥', emoji: '🍚' },
+            { word: '쭈꾸미', emoji: '🐙' },
+            { word: '찜질방', emoji: '♨️' },
+            { word: '조끼', emoji: '🦺' },
+            { word: '쪽지', emoji: '💌' },
+            { word: '짜장면', emoji: '🍜' },
+            { word: '짬뽕', emoji: '🍲' },
+            { word: '깜짝', emoji: '🎉' },
+            { word: '씩씩이', emoji: '💪' },
+            { word: '반짝반짝', emoji: '✨' }
+        ];
+
+        // 배열 무작위 섞기 (Fisher-Yates 셔플: 중복 출현 방지용)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getCurrentWordList() {
+            if (state.wordLevel === 3) return WORD_LIST_LV3;
+            if (state.wordLevel === 2) return WORD_LIST_LV2;
+            return WORD_LIST_LV1;
+        }
+
+        function setWordLevel(level) {
+            playSound('pop');
+            state.wordLevel = level;
+            state.wordDeck = [];
+
+            // 탭 스타일 갱신
+            [1, 2, 3].forEach(lv => {
+                const btn = document.getElementById(`tab-word-${lv}`);
+                if (!btn) return;
+                if (lv === level) {
+                    btn.className = 'font-jua px-3 sm:px-3.5 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-amber-500 text-white shadow';
+                } else {
+                    btn.className = 'font-jua px-3 sm:px-3.5 py-1.5 rounded-lg text-sm sm:text-base transition-all text-amber-800 hover:bg-amber-100';
+                }
+            });
+
+            // 단계 안내 배지 갱신
+            const badge = document.getElementById('wordLevelBadge');
+            if (level === 1) {
+                badge.textContent = '🌱 1단계: 받침이 없는 쉬운 낱말 (대나무 +2개 🎋)';
+                badge.className = 'inline-block bg-amber-100 text-amber-800 font-jua px-4 py-1 rounded-full text-sm';
+            } else if (level === 2) {
+                badge.textContent = '🌿 2단계: 받침이 들어가는 낱말 (대나무 +3개 🎋)';
+                badge.className = 'inline-block bg-emerald-100 text-emerald-800 font-jua px-4 py-1 rounded-full text-sm';
+            } else {
+                badge.textContent = '🔥 3단계: ㄲ·ㄸ·ㅃ·ㅆ·ㅉ 쌍자음이 들어가는 낱말! Shift 키를 써봐요 (대나무 +4개 🎋)';
+                badge.className = 'inline-block bg-orange-100 text-orange-800 font-jua px-4 py-1 rounded-full text-sm';
+            }
+
+            initWordGame();
+        }
+
+        function getRandomWord(excludeWord = '') {
+            if (state.wordDeck.length === 0) {
+                state.wordDeck = shuffleArray(getCurrentWordList());
+                if (state.wordDeck.length > 1 && state.wordDeck[state.wordDeck.length - 1].word === excludeWord) {
+                    const first = state.wordDeck.pop();
+                    state.wordDeck.unshift(first);
+                }
+            }
+            return state.wordDeck.pop();
+        }
+
+        function initWordGame() {
+            state.currentWordObj = getRandomWord();
+            state.nextWordObj = getRandomWord(state.currentWordObj.word);
+            renderWordCard();
+            const input = document.getElementById('wordInput');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function renderWordCard() {
+            if (!state.currentWordObj) return;
+            document.getElementById('wordEmoji').textContent = state.currentWordObj.emoji;
+            document.getElementById('wordTarget').textContent = state.currentWordObj.word;
+            if (state.nextWordObj) {
+                document.getElementById('nextWordPreview').textContent = `${state.nextWordObj.emoji} ${state.nextWordObj.word}`;
+            }
+        }
+
+        function checkWordInput(isAuto = false) {
+            const input = document.getElementById('wordInput');
+            if (!input || !state.currentWordObj) return;
+            const val = input.value.trim();
+
+            if (val === state.currentWordObj.word) {
+                playSound('success');
+                state.wordScore += 1;
+                state.wordStreak += 1;
+                const reward = state.wordLevel === 3 ? 4 : (state.wordLevel === 2 ? 3 : 2);
+                addBamboo(reward);
+                document.getElementById('wordScore').textContent = state.wordScore;
+                document.getElementById('wordStreak').textContent = state.wordStreak;
+                bouncePanda('wordPandaContainer');
+                showToast(`참 잘했어요! '${state.currentWordObj.word}' 성공! (+${reward} 🎋)`);
+
+                state.currentWordObj = state.nextWordObj;
+                state.nextWordObj = getRandomWord(state.currentWordObj.word);
+                renderWordCard();
+                input.value = '';
+            } else if (!isAuto && val.length > 0) {
+                playSound('error');
+                state.wordStreak = 0;
+                document.getElementById('wordStreak').textContent = 0;
+                input.classList.remove('animate-shake');
+                void input.offsetWidth;
+                input.classList.add('animate-shake');
+                showToast('조금 달라요! 글자를 천천히 다시 확인해 봐요 😊');
+            }
+        }
+
+        /* =========================================================
+           8. 놀이 4: 문장 놀이 (1레벨: 짧은 문장 / 2레벨: 긴 문장)
+           ========================================================= */
+        const SENTENCE_LIST_SHORT = [
+            '귀여운 판다가 대나무를 먹어요.',
+            '오늘 날씨가 정말 맑고 좋아요.',
+            '나는 키보드 치는 것이 재미있어요.',
+            '숲속에서 친구들과 신나게 놀아요.',
+            '파란 하늘에 하얀 구름이 떠 있어요.',
+            '판다는 동글동글하고 아주 귀여워요.',
+            '매일 연습하면 타자 왕이 될 수 있어요.',
+            '맛있는 간식을 나누어 먹으면 행복해요.',
+            '아기 판다가 떼굴떼굴 굴러가요.',
+            '우리 반 친구들은 모두 다정해요.',
+            '시원한 바람이 솔솔 불어와요.',
+            '노란 병아리가 삐약삐약 울어요.',
+            '달콤한 수박을 한 입 베어 물어요.',
+            '도서관에서 재미있는 책을 읽어요.',
+            '예쁜 꽃밭에 나비가 날아와요.',
+            '아침에 일어나 기지개를 쭉 펴요.',
+            '반짝이는 별을 보며 소원을 빌어요.',
+            '초록빛 숲속에 새들이 노래해요.',
+            '알록달록 무지개가 하늘에 떴어요.',
+            '신나는 음악에 맞추어 춤을 춰요.',
+            '하얀 눈이 소복소복 내리고 있어요.',
+            '판다와 함께 그림을 그리면 즐거워요.',
+            '고마운 마음을 담아 편지를 써요.',
+            '오늘도 웃음 가득한 하루 보내세요.'
+        ];
+
+        const SENTENCE_LIST_LONG = [
+            '햇살이 따뜻한 아침에 아기 판다가 대나무 숲으로 산책을 나갔어요.',
+            '친한 친구들과 함께 운동장에서 공놀이를 하니까 시간 가는 줄 몰랐어요.',
+            '비 온 뒤 맑게 갠 파란 하늘 위로 알록달록 예쁜 무지개가 떠올랐어요.',
+            '매일 조금씩 꾸준히 한글 타자를 연습하면 누구나 멋진 타자 왕이 될 수 있어요.',
+            '배고픈 판다가 싱싱하고 아삭아삭한 초록빛 대나무를 아주 맛있게 먹었어요.',
+            '반짝이는 별들이 가득한 밤하늘을 올려다보며 내일의 즐거운 소풍을 기다려요.',
+            '어려운 문제가 나와도 포기하지 않고 끝까지 도전하는 멋진 어린이가 될 거예요.',
+            '따뜻한 봄바람이 불어오면 공원 곳곳에 예쁜 벚꽃과 개나리가 활짝 피어나요.',
+            '여름방학에는 가족들과 함께 시원한 바닷가로 놀러 가서 모래성을 쌓고 싶어요.',
+            '가을이 되어 알록달록 단풍잎이 떨어지는 길을 걸으면 기분이 정말 상쾌해져요.',
+            '하얀 눈이 펑펑 내리는 겨울날에는 친구들과 함께 커다란 눈사람을 만들어요.',
+            '판다는 하루 종일 싱싱한 대나무를 아삭아삭 씹어 먹고 낮잠 자는 것을 좋아해요.',
+            '아침 일찍 일어나 세수하고 맛있는 밥을 든든하게 먹으면 하루가 활기차게 시작돼요.',
+            '도서관에 가서 내가 좋아하는 공룡 이야기와 우주 탐험 동화책을 빌려 읽었어요.',
+            '어려운 수학 문제를 혼자 힘으로 척척 풀어냈을 때 정말 뿌듯하고 기뻤어요.',
+            '친구와 작은 오해가 생겼을 때는 먼저 다가가서 따뜻한 말로 사과하면 금방 풀려요.',
+            '초록빛 나무들이 가득한 숲속을 산책하면서 맑은 공기를 깊게 들이마셔 보았어요.',
+            '오늘 저녁에는 엄마 아빠와 함께 식탁에 둘러앉아 맛있는 떡볶이와 김밥을 먹어요.',
+            '놀이터에서 그네를 힘차게 굴러 높이 올라가면 마치 새처럼 하늘을 나는 기분이에요.',
+            '컴퓨터 자판을 보지 않고도 술술 칠 수 있을 때까지 판다와 함께 즐겁게 연습해요.',
+            '동물원에 놀러 가서 목이 긴 기린과 귀여운 아기 판다가 노는 모습을 구경했어요.',
+            '밤하늘에 둥근 보름달이 환하게 떠오르면 창가에 앉아 조용히 내일의 계획을 세워요.'
+        ];
+
+        function setSentenceLevel(level) {
+            playSound('pop');
+            state.sentenceLevel = level;
+            state.sentenceDeck = [];
+
+            [1, 2].forEach(lv => {
+                const btn = document.getElementById(`tab-sentence-${lv}`);
+                if (!btn) return;
+                if (lv === level) {
+                    btn.className = 'font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-purple-500 text-white shadow';
+                } else {
+                    btn.className = 'font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-purple-800 hover:bg-purple-100';
+                }
+            });
+
+            const hint = document.getElementById('sentenceHintText');
+            const display = document.getElementById('sentenceDisplay');
+            if (level === 1) {
+                hint.textContent = '1레벨 짧은 문장을 보고 똑같이 쳐보세요! (대나무 +3개 🎋)';
+                display.className = 'font-jua text-2xl sm:text-4xl tracking-wide leading-relaxed whitespace-pre-wrap break-words w-full';
+            } else {
+                hint.textContent = '2레벨 긴 문장에 도전해 보세요! 띄어쓰기를 잘 살펴봐요! (대나무 +5개 🎋)';
+                display.className = 'font-jua text-xl sm:text-2xl tracking-wide leading-relaxed whitespace-pre-wrap break-words w-full';
+            }
+
+            pickNextSentence();
+        }
+
+        function initSentenceGame() {
+            pickNextSentence();
+        }
+
+        function pickNextSentence() {
+            const list = state.sentenceLevel === 2 ? SENTENCE_LIST_LONG : SENTENCE_LIST_SHORT;
+            if (state.sentenceDeck.length === 0) {
+                state.sentenceDeck = shuffleArray(list);
+                if (state.sentenceDeck.length > 1 && state.sentenceDeck[state.sentenceDeck.length - 1] === state.currentSentence) {
+                    const first = state.sentenceDeck.pop();
+                    state.sentenceDeck.unshift(first);
+                }
+            }
+
+            state.currentSentence = state.sentenceDeck.pop();
+            const input = document.getElementById('sentenceInput');
+            if (input) {
+                input.value = '';
+                renderSentenceProgress('');
+                input.focus();
+            }
+        }
+
+        function renderSentenceProgress(typed) {
+            const display = document.getElementById('sentenceDisplay');
+            const progressBar = document.getElementById('sentenceProgressBar');
+            if (!display || !state.currentSentence) return;
+
+            let html = '';
+            let matchCount = 0;
+            let inWord = false;
+
+            for (let i = 0; i < state.currentSentence.length; i++) {
+                const targetChar = state.currentSentence[i];
+                let colorClass = 'text-slate-400';
+
+                if (i < typed.length) {
+                    if (typed[i] === targetChar) {
+                        matchCount++;
+                        colorClass = 'text-emerald-600';
+                    } else {
+                        colorClass = targetChar === ' '
+                            ? 'text-rose-500 bg-rose-200/70 rounded'
+                            : 'text-rose-500 underline decoration-wavy';
+                    }
+                }
+
+                if (targetChar === ' ') {
+                    if (inWord) {
+                        html += '</span>';
+                        inWord = false;
+                    }
+                    // 일반 공백을 사용하여 칸 너비에 맞춰 자연스럽게 줄바꿈되도록 처리
+                    html += `<span class="${colorClass}"> </span>`;
+                } else {
+                    if (!inWord) {
+                        html += '<span class="inline-block">';
+                        inWord = true;
+                    }
+                    html += `<span class="${colorClass}">${targetChar}</span>`;
+                }
+            }
+
+            if (inWord) {
+                html += '</span>';
+            }
+
+            display.innerHTML = html;
+
+            const pct = Math.round((matchCount / state.currentSentence.length) * 100);
+            if (progressBar) progressBar.style.width = `${pct}%`;
+        }
+
+        function checkSentenceInput(manual = false) {
+            const input = document.getElementById('sentenceInput');
+            if (!input || !state.currentSentence) return;
+            const typed = input.value;
+            renderSentenceProgress(typed);
+
+            if (typed === state.currentSentence) {
+                playSound('fanfare');
+                state.sentenceScore += 1;
+                document.getElementById('sentenceScore').textContent = state.sentenceScore;
+                const reward = state.sentenceLevel === 2 ? 5 : 3;
+                addBamboo(reward);
+                bouncePanda('sentencePandaContainer');
+                showToast(`문장 완성! 정말 대단해요! (+${reward} 🎋)`);
+                setTimeout(pickNextSentence, 450);
+            } else if (manual) {
+                playSound('error');
+                input.classList.remove('animate-shake');
+                void input.offsetWidth;
+                input.classList.add('animate-shake');
+                showToast('틀린 글자나 띄어쓰기, 마침표(.)를 확인해 봐요!');
+            }
+        }
+
+        /* =========================================================
+           9. 놀이 5: 픽셀아트 놀이 (0·1 문제 풀기 10단계 / 자유 그리기)
+           ========================================================= */
+        const PIXEL_COLORS = [
+            { name: '빨강', hex: '#ef4444' },
+            { name: '주황', hex: '#f97316' },
+            { name: '노랑', hex: '#facc15' },
+            { name: '초록', hex: '#22c55e' },
+            { name: '하늘', hex: '#38bdf8' },
+            { name: '파랑', hex: '#3b82f6' },
+            { name: '보라', hex: '#a855f7' },
+            { name: '분홍', hex: '#f472b6' },
+            { name: '갈색', hex: '#92400e' },
+            { name: '검정', hex: '#1e293b' },
+            { name: '지우개', hex: '' }
+        ];
+
+        // 10단계 8x8 도안 (0: 빈칸, 1: 색칠할 칸 + 완성 시 컬러맵)
+        const PIXEL_TEMPLATES = [
+            {
+                name: '❤️ 하트',
+                grid: [
+                    '00000000',
+                    '01100110',
+                    '11111111',
+                    '11111111',
+                    '11111111',
+                    '01111110',
+                    '00111100',
+                    '00011000'
+                ],
+                colorMap: { '1': '#ef4444' }
+            },
+            {
+                name: '🌳 나무',
+                grid: [
+                    '00011000',
+                    '00111100',
+                    '01111110',
+                    '01111110',
+                    '00111100',
+                    '00011000',
+                    '00011000',
+                    '00111100'
+                ],
+                colorGrid: [
+                    '000GG000',
+                    '00GGGG00',
+                    '0GGGGGG0',
+                    '0GGGGGG0',
+                    '00GGGG00',
+                    '000BB000',
+                    '000BB000',
+                    '00BBBB00'
+                ],
+                palette: { G: '#22c55e', B: '#92400e' }
+            },
+            {
+                name: '🦋 나비',
+                grid: [
+                    '00100100',
+                    '11011011',
+                    '11111111',
+                    '11111111',
+                    '01111110',
+                    '01111110',
+                    '00111100',
+                    '00011000'
+                ],
+                colorGrid: [
+                    '00K00K00',
+                    'PP0KK0PP',
+                    'PPPKKPPP',
+                    'SSSKKSSS',
+                    '0SSKKSS0',
+                    '0PPKKPP0',
+                    '00PKKP00',
+                    '000KK000'
+                ],
+                palette: { K: '#1e293b', P: '#f472b6', S: '#38bdf8' }
+            },
+            {
+                name: '⭐ 별',
+                grid: [
+                    '00011000',
+                    '00011000',
+                    '11111111',
+                    '01111110',
+                    '00111100',
+                    '01111110',
+                    '01100110',
+                    '11000011'
+                ],
+                colorMap: { '1': '#facc15' }
+            },
+            {
+                name: '🏠 작은 집',
+                grid: [
+                    '00011000',
+                    '00111100',
+                    '01111110',
+                    '11111111',
+                    '01111110',
+                    '01100110',
+                    '01100110',
+                    '01111110'
+                ],
+                colorGrid: [
+                    '000RR000',
+                    '00RRRR00',
+                    '0RRRRRR0',
+                    'RRRRRRRR',
+                    '0YYYYYY0',
+                    '0YY00YY0',
+                    '0YY00YY0',
+                    '0YYYYYY0'
+                ],
+                palette: { R: '#ef4444', Y: '#f97316' }
+            },
+            {
+                name: '😊 웃는 얼굴',
+                grid: [
+                    '00111100',
+                    '01111110',
+                    '11011011',
+                    '11111111',
+                    '11111111',
+                    '10111101',
+                    '01000010',
+                    '00111100'
+                ],
+                colorMap: { '1': '#facc15' }
+            },
+            {
+                name: '🍎 사과',
+                grid: [
+                    '00001100',
+                    '00011000',
+                    '01100110',
+                    '11111111',
+                    '11111111',
+                    '11111111',
+                    '01111110',
+                    '00111100'
+                ],
+                colorGrid: [
+                    '0000GG00',
+                    '000BB000',
+                    '0RR00RR0',
+                    'RRRRRRRR',
+                    'RRRRRRRR',
+                    'RRRRRRRR',
+                    '0RRRRRR0',
+                    '00RRRR00'
+                ],
+                palette: { G: '#22c55e', B: '#92400e', R: '#ef4444' }
+            },
+            {
+                name: '🌷 튤립 꽃',
+                grid: [
+                    '01011010',
+                    '01111110',
+                    '01111110',
+                    '00111100',
+                    '00011000',
+                    '01011010',
+                    '00111100',
+                    '00011000'
+                ],
+                colorGrid: [
+                    '0P0PP0P0',
+                    '0PPPPPP0',
+                    '0PPPPPP0',
+                    '00PPPP00',
+                    '000GG000',
+                    '0G0GG0G0',
+                    '00GGGG00',
+                    '000GG000'
+                ],
+                palette: { P: '#f472b6', G: '#22c55e' }
+            },
+            {
+                name: '👑 왕관',
+                grid: [
+                    '00000000',
+                    '00011000',
+                    '10011001',
+                    '11011011',
+                    '11111111',
+                    '11111111',
+                    '01111110',
+                    '00000000'
+                ],
+                colorGrid: [
+                    '00000000',
+                    '000YY000',
+                    'Y00YY00Y',
+                    'YY0YY0YY',
+                    'YYRYYBYY',
+                    'YYYYYYYY',
+                    '0YYYYYY0',
+                    '00000000'
+                ],
+                palette: { Y: '#facc15', R: '#ef4444', B: '#38bdf8' }
+            },
+            {
+                name: '⛵ 돛단배',
+                grid: [
+                    '00010000',
+                    '00011000',
+                    '00111100',
+                    '01111110',
+                    '00010000',
+                    '11111111',
+                    '01111110',
+                    '00111100'
+                ],
+                colorGrid: [
+                    '000R0000',
+                    '000RR000',
+                    '00SRRR00',
+                    '0SSRRRR0',
+                    '000B0000',
+                    'BBBBBBBB',
+                    '0BBBBBB0',
+                    '00BBBB00'
+                ],
+                palette: { R: '#ef4444', S: '#38bdf8', B: '#92400e' }
+            }
+        ];
+
+        function initPixelGame() {
+            renderPixelPalette();
+            renderPixelModeUI();
+            renderPixelProblemGrid();
+            renderPixelCanvas();
+            updatePixelProgress();
+        }
+
+        function setPixelMode(mode) {
+            playSound('pop');
+            state.pixelMode = mode;
+            state.pixelGridData = Array(64).fill('');
+            state.pixelCompleted = false;
+
+            ['trace', 'free'].forEach(m => {
+                const btn = document.getElementById(`tab-pixel-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all bg-rose-500 text-white shadow';
+                } else {
+                    btn.className = 'font-jua px-3 sm:px-4 py-1.5 rounded-lg text-sm sm:text-base transition-all text-rose-800 hover:bg-rose-100';
+                }
+            });
+
+            renderPixelModeUI();
+            renderPixelProblemGrid();
+            renderPixelCanvas();
+            updatePixelProgress();
+        }
+
+        function renderPixelModeUI() {
+            const templateBar = document.getElementById('pixelTemplateBar');
+            const problemPanel = document.getElementById('pixelProblemPanel');
+            const guideBtn = document.getElementById('pixelGuideToggleBtn');
+            const nextBtnContainer = document.getElementById('pixelNextBtnContainer');
+            const speech = document.getElementById('pixelSpeech');
+
+            if (state.pixelMode === 'trace') {
+                templateBar.classList.remove('hidden');
+                problemPanel.classList.remove('hidden');
+                guideBtn.classList.remove('hidden');
+                const stepNum = state.pixelTemplateIdx + 1;
+                const tpl = PIXEL_TEMPLATES[state.pixelTemplateIdx];
+                document.getElementById('pixelTemplateTitle').textContent = state.pixelCompleted
+                    ? `${stepNum}단계: ${tpl.name}`
+                    : `${stepNum}단계`;
+                document.getElementById('pixelProblemTitle').textContent = `🔢 ${stepNum}단계 문제 (1은 색칠, 0은 빈칸)`;
+                speech.textContent = state.pixelCompleted
+                    ? `와아! ${stepNum}단계 「${tpl.name}」 그림을 완성했어요! 🎉`
+                    : '왼쪽의 1과 0을 보고, 1인 칸을 오른쪽에서 눌러 색칠해 봐요! (대나무 +5개 🎋)';
+                if (state.pixelCompleted) nextBtnContainer.classList.remove('hidden');
+                else nextBtnContainer.classList.add('hidden');
+            } else {
+                templateBar.classList.add('hidden');
+                problemPanel.classList.add('hidden');
+                guideBtn.classList.add('hidden');
+                nextBtnContainer.classList.add('hidden');
+                speech.textContent = '원하는 색깔을 골라 나만의 멋진 픽셀 그림을 자유롭게 그려봐요! 🖌️';
+            }
+
+            guideBtn.textContent = state.showPixelGuide ? '👀 힌트 켜짐' : '🕶️ 힌트 꺼짐';
+        }
+
+        function changePixelTemplate(delta) {
+            playSound('pop');
+            state.pixelTemplateIdx = (state.pixelTemplateIdx + delta + PIXEL_TEMPLATES.length) % PIXEL_TEMPLATES.length;
+            state.pixelGridData = Array(64).fill('');
+            state.pixelCompleted = false;
+            renderPixelModeUI();
+            renderPixelProblemGrid();
+            renderPixelCanvas();
+            updatePixelProgress();
+        }
+
+        function togglePixelGuide() {
+            playSound('pop');
+            state.showPixelGuide = !state.showPixelGuide;
+            const btn = document.getElementById('pixelGuideToggleBtn');
+            if (btn) btn.textContent = state.showPixelGuide ? '👀 힌트 켜짐' : '🕶️ 힌트 꺼짐';
+            renderPixelCanvas();
+        }
+
+        function renderPixelPalette() {
+            const container = document.getElementById('pixelPalette');
+            if (!container) return;
+            container.innerHTML = '';
+
+            PIXEL_COLORS.forEach(c => {
+                const btn = document.createElement('button');
+                const isSelected = state.pixelColor === c.hex;
+                btn.title = c.name;
+                btn.className = `w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 flex items-center justify-center transition-transform ${isSelected ? 'scale-115 ring-4 ring-rose-300 border-slate-800' : 'border-slate-300 hover:scale-105'}`;
+                if (c.hex === '') {
+                    btn.classList.add('bg-white');
+                    btn.innerHTML = '<span class="text-lg">🧽</span>';
+                } else {
+                    btn.style.backgroundColor = c.hex;
+                }
+                btn.onclick = () => {
+                    playSound('pop');
+                    state.pixelColor = c.hex;
+                    renderPixelPalette();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderPixelProblemGrid() {
+            const container = document.getElementById('pixelProblemGrid');
+            if (!container || state.pixelMode !== 'trace') return;
+            container.innerHTML = '';
+
+            const tpl = PIXEL_TEMPLATES[state.pixelTemplateIdx];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const val = tpl.grid[r][c];
+                    const cell = document.createElement('div');
+                    // 모든 칸 배경을 하얀색으로 통일하고 숫자 색깔(1: 진한 빨강, 0: 진한 회색)으로만 구분
+                    cell.className = `rounded-md bg-white border border-slate-200 flex items-center justify-center font-jua text-sm sm:text-base select-none ${val === '1' ? 'text-rose-600 font-bold' : 'text-slate-700 font-bold'}`;
+                    cell.textContent = val;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function renderPixelCanvas() {
+            const container = document.getElementById('pixelGrid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const tpl = PIXEL_TEMPLATES[state.pixelTemplateIdx];
+
+            for (let idx = 0; idx < 64; idx++) {
+                const r = Math.floor(idx / 8);
+                const c = idx % 8;
+                const cell = document.createElement('div');
+                cell.dataset.idx = idx;
+                cell.className = 'pixel-cell rounded-md border border-slate-200 cursor-pointer relative overflow-hidden bg-white';
+
+                const painted = state.pixelGridData[idx];
+                if (painted) {
+                    cell.style.backgroundColor = painted;
+                } else if (state.pixelMode === 'trace' && state.showPixelGuide && tpl.grid[r][c] === '1') {
+                    cell.style.backgroundColor = 'rgba(244, 63, 94, 0.22)';
+                }
+
+                // 클릭 & 드래그 칠하기
+                cell.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    state.isPixelDrawing = true;
+                    // 이미 칠해진 칸을 지우개가 아닌 상태에서 누르면 지우기 토글
+                    if (state.pixelColor !== '' && state.pixelGridData[idx] !== '') {
+                        state.pixelDrawPaintMode = 'erase';
+                        applyPixelPaint(idx, '');
+                    } else {
+                        state.pixelDrawPaintMode = 'paint';
+                        applyPixelPaint(idx, state.pixelColor);
+                    }
+                });
+
+                cell.addEventListener('pointerenter', () => {
+                    if (!state.isPixelDrawing) return;
+                    const colorToApply = state.pixelDrawPaintMode === 'erase' ? '' : state.pixelColor;
+                    applyPixelPaint(idx, colorToApply);
+                });
+
+                container.appendChild(cell);
+            }
+        }
+
+        // 터치 드래그 지원 (pointermove로 현재 손가락 아래 셀 찾기)
+        window.addEventListener('pointerup', () => {
+            state.isPixelDrawing = false;
+        });
+
+        document.getElementById('pixelGrid').addEventListener('pointermove', (e) => {
+            if (!state.isPixelDrawing) return;
+            const target = document.elementFromPoint(e.clientX, e.clientY);
+            if (target && target.dataset && target.dataset.idx !== undefined) {
+                const idx = parseInt(target.dataset.idx, 10);
+                const colorToApply = state.pixelDrawPaintMode === 'erase' ? '' : state.pixelColor;
+                if (state.pixelGridData[idx] !== colorToApply) {
+                    applyPixelPaint(idx, colorToApply);
+                }
+            }
+        });
+
+        function applyPixelPaint(idx, color) {
+            if (state.pixelMode === 'trace' && state.pixelCompleted) return;
+            state.pixelGridData[idx] = color;
+            playSound('pop');
+
+            const cell = document.querySelector(`#pixelGrid [data-idx="${idx}"]`);
+            if (cell) {
+                const tpl = PIXEL_TEMPLATES[state.pixelTemplateIdx];
+                const r = Math.floor(idx / 8);
+                const c = idx % 8;
+                if (color) {
+                    cell.style.backgroundColor = color;
+                } else if (state.pixelMode === 'trace' && state.showPixelGuide && tpl.grid[r][c] === '1') {
+                    cell.style.backgroundColor = 'rgba(244, 63, 94, 0.22)';
+                } else {
+                    cell.style.backgroundColor = '#ffffff';
+                }
+            }
+
+            if (state.pixelMode === 'trace') {
+                updatePixelProgress();
+            }
+        }
+
+        function getTemplateSolvedColor(tpl, r, c) {
+            if (tpl.colorGrid && tpl.palette) {
+                const code = tpl.colorGrid[r][c];
+                return tpl.palette[code] || '#ef4444';
+            }
+            return (tpl.colorMap && tpl.colorMap['1']) || '#ef4444';
+        }
+
+        function updatePixelProgress() {
+            if (state.pixelMode !== 'trace') return;
+            const tpl = PIXEL_TEMPLATES[state.pixelTemplateIdx];
+            let totalOnes = 0;
+            let matchedOnes = 0;
+            let wrongZeros = 0;
+
+            for (let idx = 0; idx < 64; idx++) {
+                const r = Math.floor(idx / 8);
+                const c = idx % 8;
+                const isOne = tpl.grid[r][c] === '1';
+                const isPainted = state.pixelGridData[idx] !== '';
+                if (isOne) {
+                    totalOnes++;
+                    if (isPainted) matchedOnes++;
+                } else if (isPainted) {
+                    wrongZeros++;
+                }
+            }
+
+            const rawPct = totalOnes > 0 ? Math.round((matchedOnes / totalOnes) * 100) : 0;
+            const displayPct = Math.max(0, rawPct - wrongZeros * 5);
+            const pctEl = document.getElementById('pixelMatchPercent');
+            if (pctEl) pctEl.textContent = wrongZeros === 0 && matchedOnes === totalOnes ? 100 : Math.min(99, displayPct);
+
+            // 정확히 1인 칸만 모두 채웠을 때 완성 처리
+            if (!state.pixelCompleted && matchedOnes === totalOnes && wrongZeros === 0) {
+                state.pixelCompleted = true;
+                state.pixelScore += 1;
+                document.getElementById('pixelScore').textContent = state.pixelScore;
+                addBamboo(5);
+                playSound('fanfare');
+                bouncePanda('pixelPandaContainer');
+
+                // 도안에 어울리는 예쁜 색으로 변신
+                for (let idx = 0; idx < 64; idx++) {
+                    const r = Math.floor(idx / 8);
+                    const c = idx % 8;
+                    if (tpl.grid[r][c] === '1') {
+                        state.pixelGridData[idx] = getTemplateSolvedColor(tpl, r, c);
+                    }
+                }
+                renderPixelCanvas();
+                renderPixelModeUI();
+                showToast(`대성공! ${state.pixelTemplateIdx + 1}단계 「${tpl.name}」 완성! (+5 🎋)`);
+            }
+        }
+
+        function clearPixelGrid() {
+            playSound('pop');
+            state.pixelGridData = Array(64).fill('');
+            state.pixelCompleted = false;
+            renderPixelModeUI();
+            renderPixelCanvas();
+            updatePixelProgress();
+        }
+
+        function downloadPixelArt() {
+            playSound('success');
+            const canvas = document.createElement('canvas');
+            const size = 400;
+            const cellSize = size / 8;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            for (let idx = 0; idx < 64; idx++) {
+                const r = Math.floor(idx / 8);
+                const c = idx % 8;
+                const color = state.pixelGridData[idx];
+                if (color) {
+                    ctx.fillStyle = color;
+                    ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                }
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(c * cellSize, r * cellSize, cellSize, cellSize);
+            }
+
+            const link = document.createElement('a');
+            link.download = `panda-pixel-art-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('내 픽셀아트 그림이 저장되었어요! 💾');
+        }
+
+        /* =========================================================
+           10. 판다 꾸미기 옷장 (상점 모달)
+           ========================================================= */
+        const SHOP_ITEMS = [
+            { id: 'none', name: '기본 판다', emoji: '🐼', price: 0 },
+            { id: 'sprout', name: '초록 새싹', emoji: '🌱', price: 5 },
+            { id: 'ribbon', name: '분홍 리본', emoji: '🎀', price: 10 },
+            { id: 'sunglasses', name: '멋쟁이 안경', emoji: '🕶️', price: 15 },
+            { id: 'scarf', name: '빨간 목도리', emoji: '🧣', price: 20 },
+            { id: 'crown', name: '황금 왕관', emoji: '👑', price: 30 }
+        ];
+
+        function openShopModal() {
+            playSound('pop');
+            document.getElementById('shopModal').classList.remove('hidden');
+            renderShopModal();
+        }
+
+        function closeShopModal() {
+            playSound('pop');
+            document.getElementById('shopModal').classList.add('hidden');
+        }
+
+        function renderShopModal() {
+            updateBambooUI();
+            const preview = document.getElementById('shopPandaPreview');
+            if (preview) preview.innerHTML = getPandaSVG('happy', state.equippedItem);
+
+            const grid = document.getElementById('shopItemsGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            SHOP_ITEMS.forEach(item => {
+                const unlocked = state.unlockedItems.includes(item.id);
+                const equipped = state.equippedItem === item.id;
+
+                const card = document.createElement('button');
+                card.className = `btn-3d rounded-2xl p-3 border-2 flex flex-col items-center gap-1.5 transition-all ${
+                    equipped
+                        ? 'bg-pink-50 border-pink-400 ring-2 ring-pink-200'
+                        : unlocked
+                            ? 'bg-white border-emerald-200 hover:bg-emerald-50'
+                            : 'bg-slate-50 border-slate-200 hover:bg-amber-50'
+                }`;
+
+                let badgeHTML = '';
+                if (equipped) {
+                    badgeHTML = `<span class="text-xs font-jua bg-pink-500 text-white px-2.5 py-0.5 rounded-full">착용 중</span>`;
+                } else if (unlocked) {
+                    badgeHTML = `<span class="text-xs font-jua bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">착용하기</span>`;
+                } else {
+                    badgeHTML = `<span class="text-xs font-jua bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">🎋 ${item.price}개</span>`;
+                }
+
+                card.innerHTML = `
+                    <span class="text-3xl">${item.emoji}</span>
+                    <span class="font-jua text-sm text-slate-700">${item.name}</span>
+                    ${badgeHTML}
+                `;
+
+                card.onclick = () => selectShopItem(item);
+                grid.appendChild(card);
+            });
+        }
+
+        function selectShopItem(item) {
+            if (state.unlockedItems.includes(item.id)) {
+                playSound('pop');
+                state.equippedItem = item.id;
+                saveState();
+                renderAllPandas();
+                renderShopModal();
+                showToast(`${item.name}(을)를 착용했어요! ✨`);
+            } else {
+                if (state.bamboo >= item.price) {
+                    playSound('fanfare');
+                    state.bamboo -= item.price;
+                    state.unlockedItems.push(item.id);
+                    state.equippedItem = item.id;
+                    saveState();
+                    renderAllPandas();
+                    renderShopModal();
+                    showToast(`축하해요! ${item.name}(을)를 얻었어요! 🎉`);
+                } else {
+                    playSound('error');
+                    showToast(`대나무가 ${item.price - state.bamboo}개 더 필요해요! 🎋`);
+                }
+            }
+        }
+
+        /* =========================================================
+           11. 입력 이벤트 연결 및 앱 초기화
+           ========================================================= */
+        window.onload = function () {
+            loadState();
+            updateBambooUI();
+
+            const soundBtn = document.getElementById('soundToggleBtn');
+            if (soundBtn) soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+
+            renderAllPandas();
+
+            // 낱말 입력 이벤트
+            const wordInput = document.getElementById('wordInput');
+            if (wordInput) {
+                wordInput.addEventListener('input', () => checkWordInput(true));
+                wordInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') checkWordInput(false);
+                });
+            }
+
+            // 문장 입력 이벤트
+            const sentenceInput = document.getElementById('sentenceInput');
+            if (sentenceInput) {
+                sentenceInput.addEventListener('input', () => checkSentenceInput(false));
+                sentenceInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') checkSentenceInput(true);
+                });
+            }
+        };
+    </script>
+</body>
+</html>
